@@ -68,32 +68,117 @@ export default function RetroThreatMap({ attacks = [], onSelectAttack }) {
         ctx.stroke();
       }
 
-      // 2. Draw World Map Points / Landmass approximation (Retro Vector Dots)
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.25)';
+      // 2. Draw Realistic World Continents (Gerçek Dünya Kıtaları Vektörel Çizimi)
+      const scaleX = (val) => (val / 1000) * baseWidth;
+      const scaleY = (val) => (val / 500) * baseHeight;
+
+      // Realistic World Continents Vector Polygons
+      const continents = [
+        // North America (Alaska, Canada, USA, Mexico, Central America)
+        [
+          [80, 50], [130, 40], [180, 35], [230, 45], [260, 60], [240, 85], [290, 80],
+          [280, 110], [295, 140], [270, 150], [250, 190], [210, 210], [170, 210], [160, 180],
+          [130, 160], [120, 130], [90, 95], [60, 75]
+        ],
+        // Greenland
+        [
+          [310, 30], [350, 25], [370, 45], [340, 70], [310, 55]
+        ],
+        // South America (Colombia, Brazil, Argentina, Chile, Peru)
+        [
+          [220, 230], [260, 240], [300, 260], [350, 290], [340, 340], [310, 400],
+          [280, 440], [270, 410], [250, 350], [230, 290], [210, 250]
+        ],
+        // Europe & Scandinavia
+        [
+          [460, 130], [490, 110], [510, 80], [535, 65], [550, 90], [540, 120], [580, 135],
+          [560, 160], [520, 175], [480, 185], [450, 175], [440, 145]
+        ],
+        // United Kingdom & Ireland
+        [
+          [450, 115], [470, 105], [475, 125], [455, 135]
+        ],
+        // Africa (Sahara, Central Africa, South Africa, Horn of Africa)
+        [
+          [455, 190], [515, 185], [560, 210], [580, 245], [550, 310], [520, 370],
+          [480, 385], [450, 330], [430, 270], [420, 220], [440, 195]
+        ],
+        // Madagascar
+        [
+          [595, 330], [610, 325], [600, 360], [590, 355]
+        ],
+        // Eurasia (Russia, Middle East, India, China, SE Asia, Siberia)
+        [
+          [570, 140], [620, 120], [680, 85], [750, 65], [820, 55], [880, 65], [860, 100],
+          [810, 120], [790, 160], [830, 200], [800, 250], [760, 260], [720, 290], [690, 250],
+          [670, 210], [620, 230], [580, 220], [570, 170]
+        ],
+        // Japan
+        [
+          [865, 160], [885, 180], [875, 210], [855, 190]
+        ],
+        // Australia & New Zealand
+        [
+          [780, 330], [830, 320], [880, 345], [875, 395], [830, 420], [775, 390], [760, 355]
+        ]
+      ];
+
+      // Render Continent Polygons with Tactical Cyber Glow
+      continents.forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(([px, py], i) => {
+          const x = scaleX(px);
+          const y = scaleY(py);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(0, 35, 55, 0.55)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      // 3. Highlight Turkey on World Map with Distinct Amber/Red Glow
+      const trX = scaleX(565);
+      const trY = scaleY(175);
+      ctx.beginPath();
+      ctx.rect(trX - 12, trY - 6, 24, 12);
+      ctx.fillStyle = 'rgba(255, 42, 85, 0.3)';
+      ctx.fill();
+      ctx.strokeStyle = '#ff2a55';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // 4. Draw World Map Tactical POI Nodes (Retro Vector Dots)
       Object.entries(COUNTRY_COORDS).forEach(([code, coord]) => {
         const cx = (coord.x / 1000) * baseWidth;
         const cy = (coord.y / 500) * baseHeight;
 
         const isTurkey = code === 'TR';
 
-        // Dot
+        // Glowing Node Dot
         ctx.beginPath();
-        ctx.arc(cx, cy, isTurkey ? 5 : 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = isTurkey ? '#ff2a55' : 'rgba(0, 240, 255, 0.6)';
+        ctx.arc(cx, cy, isTurkey ? 5.5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = isTurkey ? '#ff2a55' : '#00f0ff';
+        ctx.shadowColor = isTurkey ? '#ff2a55' : '#00f0ff';
+        ctx.shadowBlur = 8;
         ctx.fill();
+        ctx.shadowBlur = 0;
 
-        // Pulsing glow for Turkey
+        // Pulsing glow ring for Turkey
         if (isTurkey) {
           ctx.beginPath();
-          ctx.arc(cx, cy, 8 + Math.sin(progress * 4) * 3, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(255, 42, 85, 0.8)';
+          ctx.arc(cx, cy, 9 + Math.sin(progress * 4) * 3.5, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255, 42, 85, 0.85)';
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
 
         // Label
-        ctx.font = '9px "JetBrains Mono", monospace';
-        ctx.fillStyle = isTurkey ? '#ff6688' : 'rgba(152, 192, 217, 0.7)';
+        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.fillStyle = isTurkey ? '#ff7799' : 'rgba(200, 230, 255, 0.85)';
         ctx.fillText(`${coord.flag} ${code}`, cx + 7, cy + 3);
       });
 
