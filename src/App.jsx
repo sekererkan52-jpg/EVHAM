@@ -20,6 +20,7 @@ import AttackDetailModal from './components/AttackDetailModal';
 import SocCommandTerminal from './components/SocCommandTerminal';
 import WebhookSettingsModal from './components/WebhookSettingsModal';
 import DefconInspectorModal from './components/DefconInspectorModal';
+import DataProvenanceModal from './components/DataProvenanceModal';
 import { buildIncidentsFromTelemetry } from './utils/incidentEngine';
 import { runCorrelationAnalysis } from './utils/correlationEngine';
 import { filterCriticalIncidents, filterActiveIncidents } from './utils/incidentFilters';
