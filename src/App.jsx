@@ -404,6 +404,7 @@ export default function App() {
         incidentCount={activeIncidentsCount}
         criticalCount={criticalIncidentsCount}
         threatLevel={threatLevelName}
+        data={data}
         onSelectIncident={(inc) => setSelectedIncident(inc)}
       />
 
@@ -509,9 +510,9 @@ export default function App() {
 
         {/* VIEW 4: OUTAGES & ISP (Dedicated Infrastructure View) */}
         {activeNavTab === 'OUTAGES' && (
-          <div className="space-y-3.5 w-full">
+          <div className="space-y-2.5 w-full">
             {/* Outages & Infrastructure Telemetry Strip */}
-            <div className="bg-black/60 border border-[var(--border-color)] p-2.5 rounded flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
+            <div className="bg-black/60 border border-[var(--border-color)] px-3 py-1.5 rounded flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
               <div className="flex items-center gap-3">
                 <span className="text-white font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
@@ -532,22 +533,22 @@ export default function App() {
               </div>
             </div>
 
-            {/* Standardized 3-Column Height-Matched Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 w-full items-stretch">
+            {/* Standardized 3-Column Height-Matched Grid - Screen Fitted */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 w-full items-stretch">
               <CloudStatusBox
                 services={data.globalServices || []}
-                heightClass="h-[calc(100vh-220px)] min-h-[580px] max-h-[780px]"
+                heightClass="h-[calc(100vh-190px)] min-h-[480px] max-h-[720px]"
               />
               <IspStatusBox
                 isps={data.ispStatuses || []}
-                heightClass="h-[calc(100vh-220px)] min-h-[580px] max-h-[780px]"
+                heightClass="h-[calc(100vh-190px)] min-h-[480px] max-h-[720px]"
               />
               <SelfHealingConsole
                 sources={data.sourcesHealth || []}
                 incidents={data.incidentLogs || []}
                 onHealSource={handleHealSource}
                 healingSourceId={healingSourceId}
-                heightClass="h-[calc(100vh-220px)] min-h-[580px] max-h-[780px]"
+                heightClass="h-[calc(100vh-190px)] min-h-[480px] max-h-[720px]"
               />
             </div>
           </div>
@@ -555,9 +556,9 @@ export default function App() {
 
         {/* VIEW 5: MAPS (Turkey & Global Interactive Vector Maps) */}
         {activeNavTab === 'MAPS' && (
-          <div className="space-y-3.5 w-full">
+          <div className="space-y-2.5 w-full">
             {/* Tactical Maps Status Strip */}
-            <div className="bg-black/60 border border-[var(--border-color)] p-2.5 rounded flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
+            <div className="bg-black/60 border border-[var(--border-color)] px-3 py-1.5 rounded flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
               <div className="flex items-center gap-3">
                 <span className="text-white font-bold flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
@@ -576,15 +577,15 @@ export default function App() {
             </div>
 
             {/* Screen-Fitted 2-Column Equal-Height Maps Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 w-full items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 w-full items-stretch">
               <TurkeyThreatMap
                 data={data}
-                heightClass="h-[calc(100vh-220px)] min-h-[640px] max-h-[840px]"
+                heightClass="h-[calc(100vh-190px)] min-h-[500px] max-h-[740px]"
               />
               <GlobalThreatMapBox
                 attacks={data.cyberThreats?.ddosAttacks || []}
                 onSelectAttack={(atk) => setSelectedAttack(atk)}
-                heightClass="h-[calc(100vh-220px)] min-h-[640px] max-h-[840px]"
+                heightClass="h-[calc(100vh-190px)] min-h-[500px] max-h-[740px]"
               />
             </div>
           </div>

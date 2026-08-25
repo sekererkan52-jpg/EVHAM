@@ -177,8 +177,8 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
       </div>
 
       {/* Main Canvas + Trajectory Stream List */}
-      <div className="p-3 flex-1 min-h-0 flex flex-col justify-between space-y-2.5 bg-[#03060a] overflow-y-auto">
-        <div className="w-full h-[260px] sm:h-[300px] flex-1 min-h-[220px] bg-black/50 rounded border border-white/5 overflow-hidden">
+      <div className="p-3 flex-1 min-h-0 flex flex-col justify-between space-y-2 bg-[#03060a] overflow-hidden">
+        <div className="w-full h-[220px] sm:h-[250px] flex-1 min-h-[180px] bg-black/50 rounded border border-white/5 overflow-hidden">
           <RetroThreatMap attacks={filteredAttacks} onSelectAttack={onSelectAttack} />
         </div>
 

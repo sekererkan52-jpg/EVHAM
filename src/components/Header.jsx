@@ -133,13 +133,14 @@ export default function Header({
               <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--primary-color)] animate-ping" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h1 className="text-base sm:text-lg lg:text-xl font-bold tracking-wider font-mono text-[var(--primary-color)] glow-text truncate">
-                  EVHAM // OMNI-INTEL
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <h1 className="text-base sm:text-lg lg:text-xl font-bold tracking-wider font-mono text-[var(--primary-color)] glow-text truncate flex items-center gap-2">
+                  <span>EVHAM // OMNI-INTEL</span>
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-red-500/80 bg-red-950/70 text-red-300 font-mono text-[10px] font-bold tracking-wider shadow-[0_0_12px_rgba(255,42,85,0.45)] shrink-0 animate-pulse">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-ping" />
+                    <span>🇹🇷 TR ÖNCELİKLİ</span>
+                  </span>
                 </h1>
-                <span className="text-[9px] px-1 py-0.2 rounded border border-red-500/60 bg-red-950/40 text-red-300 font-bold">
-                  🇹🇷 TR ÖNCELİK
-                </span>
               </div>
               <p className="text-[10px] sm:text-xs text-[var(--text-muted)] flex items-center gap-1.5 truncate">
                 <span className="hidden sm:inline">SİBER TEHDİT & SIZINTI İSTİHBARATI</span>

@@ -105,10 +105,10 @@ export default function TurkeyThreatMap({ data, heightClass = 'h-full min-h-[600
       </div>
 
       {/* Main SVG Map + Detailed Telemetry Area */}
-      <div className="flex-1 min-h-0 p-3 flex flex-col justify-between relative bg-[#03060a] overflow-y-auto space-y-2.5">
+      <div className="flex-1 min-h-0 p-3 flex flex-col justify-between relative bg-[#03060a] space-y-2 overflow-hidden">
         
-        {/* Vector Map Container */}
-        <div className="relative w-full h-[310px] sm:h-[340px] flex items-center justify-center bg-black/50 rounded border border-white/5 overflow-hidden">
+        {/* Vector Map Container - Screen Fitted */}
+        <div className="relative w-full h-[220px] sm:h-[250px] flex-1 min-h-[180px] flex items-center justify-center bg-black/50 rounded border border-white/5 overflow-hidden">
           <svg viewBox="0 0 850 380" className="w-full h-full drop-shadow-[0_0_20px_rgba(0,255,102,0.15)]">
             
             {/* Background Map Grid */}
