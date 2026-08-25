@@ -165,80 +165,97 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
             </defs>
             <rect width="850" height="380" fill="url(#tr-tactical-grid)" />
 
-            {/* Realistic Detailed Geographic Turkey Contour */}
-            {/* 1. Thrace & Gallipoli (Trakya ve Gelibolu Yarımadası) */}
+            {/* Realistic Detailed Geographic Turkey Map (Yüksek Çözünürlüklü Gerçek Coğrafi Harita) */}
+            
+            {/* 1. Trakya & Gelibolu (Thrace & Gallipoli with Saros Gulf, Bosphorus & Dardanelles) */}
             <path
-              d="M 75 42
-                 L 115 28
-                 L 155 35
-                 L 175 62
-                 L 150 90
-                 L 105 105
-                 L 85 80
-                 Z"
-              fill="#081824"
-              stroke="var(--border-color)"
+              d="M 78 48 
+                 C 88 32, 118 24, 142 32 
+                 C 158 38, 172 52, 185 65 
+                 C 188 72, 184 80, 176 82 
+                 C 165 85, 148 88, 136 94 
+                 C 122 100, 108 112, 102 120 
+                 C 98 126, 92 124, 94 115 
+                 C 96 104, 105 98, 100 88 
+                 C 95 78, 80 82, 75 70 
+                 C 72 60, 70 55, 78 48 Z"
+              fill="#081b2a"
+              stroke="rgba(0, 240, 255, 0.7)"
               strokeWidth="1.8"
+              filter="url(#neon-glow)"
               className="hover:stroke-[var(--primary-color)] transition-colors"
             />
 
-            {/* 2. Anatolian Main Geographic Landmass (Anadolu Ana Karası - Gerçek Kıyı Çizgileri) */}
+            {/* 2. Anatolia Main Landmass (Anadolu Ana Karası - Bütün Körfezler, Burunlar ve Sınırlar) */}
             <path
-              d="M 185 82 
-                 L 225 78
-                 L 270 72
-                 L 330 65
-                 L 380 58
-                 L 440 45
-                 C 460 38, 480 32, 495 38
-                 L 515 58
-                 L 560 62
-                 L 610 65
-                 L 665 72
-                 L 715 82
-                 L 760 92
-                 C 785 102, 805 125, 810 155
-                 L 805 195
-                 L 790 235
-                 L 745 255
-                 L 695 245
-                 L 635 255
-                 L 575 270
-                 L 520 280
-                 L 485 305
-                 L 460 325
-                 L 445 300
-                 L 415 275
-                 L 360 270
-                 L 310 295
-                 L 265 305
-                 L 220 290
-                 L 175 275
-                 L 145 245
-                 L 130 205
-                 L 120 165
-                 L 135 135
-                 L 165 110
-                 Z"
-              fill="#06121c"
-              stroke="var(--border-color)"
+              d="M 194 72
+                 C 205 68, 225 65, 250 64
+                 C 285 64, 320 62, 355 58
+                 C 385 55, 410 48, 430 38
+                 C 440 32, 452 35, 455 45
+                 C 458 55, 470 65, 490 62
+                 C 515 58, 540 62, 570 65
+                 C 610 68, 655 64, 700 70
+                 C 730 75, 765 80, 785 92
+                 C 805 102, 820 120, 828 142
+                 C 832 152, 824 165, 818 175
+                 C 812 185, 820 205, 815 220
+                 C 810 235, 800 252, 785 265
+                 C 770 278, 745 272, 725 275
+                 C 695 278, 665 275, 635 272
+                 C 595 270, 560 274, 530 282
+                 C 518 286, 510 300, 508 318
+                 C 506 332, 495 330, 488 315
+                 C 482 300, 470 285, 452 282
+                 C 435 280, 418 295, 400 315
+                 C 385 330, 368 335, 350 322
+                 C 335 310, 318 295, 298 285
+                 C 280 275, 260 278, 245 292
+                 C 230 308, 215 315, 195 305
+                 C 178 295, 160 282, 145 285
+                 C 132 288, 120 280, 115 268
+                 C 108 252, 120 242, 112 232
+                 C 105 222, 118 210, 125 198
+                 C 130 188, 110 180, 102 168
+                 C 95 155, 108 145, 115 135
+                 C 122 125, 110 115, 120 105
+                 C 130 95, 150 98, 168 96
+                 C 185 94, 190 85, 194 72 Z"
+              fill="#06131f"
+              stroke="rgba(0, 240, 255, 0.85)"
               strokeWidth="2"
+              filter="url(#neon-glow)"
               className="transition-all hover:stroke-[var(--primary-color)]"
             />
 
-            {/* Realistic Inland Lakes (Van Gölü & Tuz Gölü) */}
-            {/* Van Gölü */}
+            {/* Marmara Denizi İç Su Yolu & Boğazlar */}
             <path
-              d="M 740 180 C 755 170, 770 175, 775 190 C 770 205, 750 205, 740 180 Z"
-              fill="#03080e"
-              stroke="rgba(0, 240, 255, 0.5)"
+              d="M 172 75 C 182 82, 192 88, 185 92 C 175 95, 158 92, 145 90 C 152 82, 162 76, 172 75 Z"
+              fill="#03070d"
+              stroke="rgba(0, 240, 255, 0.4)"
               strokeWidth="1.2"
+            />
+
+            {/* Realistic Inland Lakes (Van Gölü & Tuz Gölü) */}
+            {/* Van Gölü (Gerçek Kıyı Girintileri) */}
+            <path
+              d="M 748 182 C 758 170, 775 168, 788 178 C 794 186, 788 198, 778 204 C 765 208, 750 200, 744 192 C 742 188, 745 184, 748 182 Z"
+              fill="#03080e"
+              stroke="#00f0ff"
+              strokeWidth="1.5"
             />
             {/* Tuz Gölü */}
             <path
-              d="M 370 180 C 385 175, 395 185, 390 200 C 380 205, 365 195, 370 180 Z"
+              d="M 362 175 C 375 168, 388 176, 384 195 C 380 208, 368 214, 358 202 C 352 192, 355 180, 362 175 Z"
               fill="#03080e"
-              stroke="rgba(0, 240, 255, 0.4)"
+              stroke="rgba(0, 240, 255, 0.6)"
+              strokeWidth="1.2"
+            />
+            {/* Beyşehir Gölü */}
+            <path
+              d="M 285 224 C 292 216, 298 222, 296 235 C 292 242, 282 238, 285 224 Z"
+              fill="#03080e"
+              stroke="rgba(0, 240, 255, 0.5)"
               strokeWidth="1"
             />
 
