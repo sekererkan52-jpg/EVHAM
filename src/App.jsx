@@ -509,33 +509,84 @@ export default function App() {
 
         {/* VIEW 4: OUTAGES & ISP (Dedicated Infrastructure View) */}
         {activeNavTab === 'OUTAGES' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 w-full">
-            <CloudStatusBox
-              services={data.globalServices || []}
-              heightClass="h-[620px]"
-            />
-            <IspStatusBox
-              isps={data.ispStatuses || []}
-              heightClass="h-[620px]"
-            />
-            <SelfHealingConsole
-              sources={data.sourcesHealth || []}
-              incidents={data.incidentLogs || []}
-              onHealSource={handleHealSource}
-              healingSourceId={healingSourceId}
-              heightClass="h-[620px]"
-            />
+          <div className="space-y-3.5 w-full">
+            {/* Outages & Infrastructure Telemetry Strip */}
+            <div className="bg-black/60 border border-[var(--border-color)] p-2.5 rounded flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
+              <div className="flex items-center gap-3">
+                <span className="text-white font-bold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                  ALTYAPI TELEMETRİSİ:
+                </span>
+                <span>Bulut/SaaS: <strong className="text-cyan-300 font-bold">{data.globalServices?.length || 0} Servis</strong></span>
+                <span>|</span>
+                <span>İSS Omurgası: <strong className="text-emerald-300 font-bold">{data.ispStatuses?.length || 0} Şebeke</strong></span>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span>Aktif Kesinti: <strong className="text-red-400 font-bold">
+                  {(data.globalServices?.filter(s => s.status !== 'OPERATIONAL')?.length || 0) + 
+                   (data.ispStatuses?.filter(i => i.status !== 'OPERATIONAL')?.length || 0)}
+                </strong></span>
+                <span>|</span>
+                <span>Otonom Onarım: <strong className="text-emerald-400 font-bold">AKTİF (%100)</strong></span>
+              </div>
+            </div>
+
+            {/* Standardized 3-Column Height-Matched Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 w-full items-stretch">
+              <CloudStatusBox
+                services={data.globalServices || []}
+                heightClass="h-[calc(100vh-220px)] min-h-[580px] max-h-[780px]"
+              />
+              <IspStatusBox
+                isps={data.ispStatuses || []}
+                heightClass="h-[calc(100vh-220px)] min-h-[580px] max-h-[780px]"
+              />
+              <SelfHealingConsole
+                sources={data.sourcesHealth || []}
+                incidents={data.incidentLogs || []}
+                onHealSource={handleHealSource}
+                healingSourceId={healingSourceId}
+                heightClass="h-[calc(100vh-220px)] min-h-[580px] max-h-[780px]"
+              />
+            </div>
           </div>
         )}
 
         {/* VIEW 5: MAPS (Turkey & Global Interactive Vector Maps) */}
         {activeNavTab === 'MAPS' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 w-full">
-            <TurkeyThreatMap data={data} />
-            <GlobalThreatMapBox
-              attacks={data.cyberThreats?.ddosAttacks || []}
-              onSelectAttack={(atk) => setSelectedAttack(atk)}
-            />
+          <div className="space-y-3.5 w-full">
+            {/* Tactical Maps Status Strip */}
+            <div className="bg-black/60 border border-[var(--border-color)] p-2.5 rounded flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
+              <div className="flex items-center gap-3">
+                <span className="text-white font-bold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                  TAKTİK HARİTA RADARI:
+                </span>
+                <span>Ulusal POP: <strong className="text-emerald-300 font-bold">15 Bölgesel Düğüm</strong></span>
+                <span>|</span>
+                <span>Denizaltı Kabloları: <strong className="text-cyan-300 font-bold">KAFOS, MedNautilus, SeaMeWe-5</strong></span>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span>Küresel Anycast Sensörler: <strong className="text-yellow-300 font-bold">92 Bal Küpü Düğümü</strong></span>
+                <span>|</span>
+                <span>Yenileme: <strong className="text-emerald-400 font-bold">GERÇEK ZAMANLI KESİNTİSİZ</strong></span>
+              </div>
+            </div>
+
+            {/* Screen-Fitted 2-Column Equal-Height Maps Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 w-full items-stretch">
+              <TurkeyThreatMap
+                data={data}
+                heightClass="h-[calc(100vh-220px)] min-h-[640px] max-h-[840px]"
+              />
+              <GlobalThreatMapBox
+                attacks={data.cyberThreats?.ddosAttacks || []}
+                onSelectAttack={(atk) => setSelectedAttack(atk)}
+                heightClass="h-[calc(100vh-220px)] min-h-[640px] max-h-[840px]"
+              />
+            </div>
           </div>
         )}
 
