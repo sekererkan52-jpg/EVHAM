@@ -26,22 +26,10 @@ import { runCorrelationAnalysis } from './utils/correlationEngine';
 import { filterCriticalIncidents, filterActiveIncidents } from './utils/incidentFilters';
 import { downloadSitrepReport } from './utils/sitrepExport';
 import { playPing, playCriticalAlarm, playRecoverySound, toggleAudio } from './utils/audio';
+import { INITIAL_TELEMETRY } from './data/initialTelemetry';
 
 export default function App() {
-  const [data, setData] = useState({
-    meta: {
-      defconLevel: 5,
-      activeIncidentCount: 0,
-      healthySourcesCount: 0,
-      totalSourcesCount: 0
-    },
-    news: [],
-    cyberThreats: { ddosAttacks: [], cves: [], cisaAdvisories: [], leakReports: [] },
-    globalServices: [],
-    ispStatuses: [],
-    sourcesHealth: [],
-    incidentLogs: []
-  });
+  const [data, setData] = useState(INITIAL_TELEMETRY);
 
   const [activeNavTab, setActiveNavTab] = useState('COMMAND_CENTER');
   const [searchQuery, setSearchQuery] = useState('');
