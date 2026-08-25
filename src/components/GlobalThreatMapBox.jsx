@@ -3,8 +3,9 @@ import { Globe, Crosshair, ArrowUpDown, Zap, ShieldAlert, Activity, Server, Radi
 import RetroThreatMap from './RetroThreatMap';
 import { playKeyClick } from '../utils/audio';
 
-export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heightClass = 'h-full min-h-[600px]' }) {
+export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heightClass: defaultHeightClass = 'h-[calc(100vh-190px)] min-h-[500px]' }) {
   const [filterSeverity, setFilterSeverity] = useState('ALL');
+  const [heightMode, setHeightMode] = useState('FIT'); // 'FIT', 'COMPACT', 'STANDARD', 'TALL'
 
   const detailedAttacks = attacks && attacks.length >= 4 ? attacks : [
     {
@@ -112,22 +113,57 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
     return true;
   });
 
+  // Compute active height class based on manual height mode
+  const activeHeight = React.useMemo(() => {
+    switch (heightMode) {
+      case 'COMPACT': return 'h-[460px]';
+      case 'STANDARD': return 'h-[620px]';
+      case 'TALL': return 'h-[800px]';
+      default: return defaultHeightClass;
+    }
+  }, [heightMode, defaultHeightClass]);
+
   return (
-    <div className={`retro-box rounded flex flex-col font-mono overflow-hidden ${heightClass}`}>
-      {/* Box Header - Single Clean Header */}
+    <div className={`retro-box rounded flex flex-col font-mono overflow-hidden transition-all duration-300 ${activeHeight}`}>
+      {/* Box Header - Single Clean Header with Height Controls */}
       <div className="retro-box-header h-11 px-3 py-0 flex items-center justify-between border-b border-[var(--border-color)] bg-black/40 shrink-0">
         <div className="flex items-center gap-2 truncate">
           <Globe className="w-4 h-4 text-cyan-400 shrink-0 animate-pulse" />
           <h3 className="text-xs sm:text-sm font-bold tracking-wider text-[var(--primary-color)] flex items-center gap-1.5 truncate">
             <span>KÜRESEL VEKTÖREL SİBER TAARRUZ RADARI</span>
             <span className="text-[9px] px-1.5 py-0.2 bg-red-950/70 border border-red-800 text-red-400 rounded shrink-0">
-              DEFCON 1 TELEMETRİ
+              DEFCON 1
             </span>
           </h3>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1 text-[10px] shrink-0">
+        {/* Height Controls & Filter Pills */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="hidden sm:flex items-center gap-0.5 bg-black/60 p-0.5 rounded border border-[var(--border-color)] text-[10px]">
+            <span className="text-[var(--text-muted)] px-1 text-[9px]">BOYUT:</span>
+            {[
+              { id: 'COMPACT', label: 'KÜÇÜK' },
+              { id: 'FIT', label: 'FIT' },
+              { id: 'STANDARD', label: 'STANDART' },
+              { id: 'TALL', label: 'GENİŞ' }
+            ].map(m => (
+              <button
+                key={m.id}
+                onClick={() => {
+                  playKeyClick();
+                  setHeightMode(m.id);
+                }}
+                className={`px-1.5 py-0.5 rounded text-[9px] transition-all ${
+                  heightMode === m.id
+                    ? 'bg-[var(--primary-color)] text-black font-bold'
+                    : 'text-[var(--text-muted)] hover:text-white'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
           {['ALL', 'DEFCON-1', 'CRITICAL', 'TR'].map(sev => (
             <button
               key={sev}
@@ -135,13 +171,13 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
                 playKeyClick();
                 setFilterSeverity(sev);
               }}
-              className={`px-2 py-0.5 rounded text-[10px] font-mono border transition-all ${
+              className={`px-1.5 py-0.5 rounded text-[9px] font-mono border transition-all ${
                 filterSeverity === sev
                   ? 'border-[var(--primary-color)] bg-[var(--primary-color)]/25 text-[var(--primary-color)] font-bold shadow-[0_0_8px_var(--primary-glow)]'
                   : 'border-[var(--border-color)] bg-black/40 text-[var(--text-muted)] hover:text-white'
               }`}
             >
-              {sev === 'TR' ? '🇹🇷 TR ÖNCELİK' : sev}
+              {sev === 'TR' ? '🇹🇷 TR' : sev}
             </button>
           ))}
         </div>

@@ -133,11 +133,11 @@ export default function Header({
               <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--primary-color)] animate-ping" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                <h1 className="text-base sm:text-lg lg:text-xl font-bold tracking-wider font-mono text-[var(--primary-color)] glow-text truncate flex items-center gap-2">
+              <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+                <h1 className="text-base sm:text-lg lg:text-xl font-bold tracking-wider font-mono text-[var(--primary-color)] glow-text truncate flex items-center gap-1.5">
                   <span>EVHAM // OMNI-INTEL</span>
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-red-500/80 bg-red-950/70 text-red-300 font-mono text-[10px] font-bold tracking-wider shadow-[0_0_12px_rgba(255,42,85,0.45)] shrink-0 animate-pulse">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-ping" />
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-red-500/60 bg-red-950/60 text-red-300 font-mono text-[9px] sm:text-[10px] font-bold tracking-normal shrink-0 shadow-[0_0_8px_rgba(255,42,85,0.35)]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />
                     <span>🇹🇷 TR ÖNCELİKLİ</span>
                   </span>
                 </h1>
