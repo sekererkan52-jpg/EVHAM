@@ -12,6 +12,7 @@ import {
   Globe,
   Radio
 } from 'lucide-react';
+import { filterCriticalIncidents } from '../utils/incidentFilters';
 
 export default function CommandCenterHUD({
   incidents = [],
@@ -24,7 +25,7 @@ export default function CommandCenterHUD({
   onSelectIncident,
   onFilterCritical
 }) {
-  const criticalIncidents = incidents.filter(i => i.severity === 'KRİTİK' || i.severity === 'CRITICAL' || i.status === 'AKTİF' || i.status === 'ACTIVE').slice(0, 4);
+  const criticalIncidents = filterCriticalIncidents(incidents).slice(0, 4);
 
   const getThreatTurkish = () => {
     switch (threatLevel) {

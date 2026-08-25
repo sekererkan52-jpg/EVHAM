@@ -312,12 +312,12 @@ export function buildIncidentsFromTelemetry(data) {
       }
     ];
 
-    const confidenceScore = isTr ? 95 : 88;
+    const rawTitleStr = (leak.turkishTitle || leak.title || '').replace(/^🇹🇷\s*/, '').replace(/^TR\s+/i, '').trim();
 
     incidents.push({
       id: getIncidentId(startedAt, counter++),
-      title: `${isTr ? '🇹🇷 ' : ''}${leak.turkishTitle || leak.title} [${leak.recordCount}]`,
-      rawTitle: leak.turkishTitle || leak.title,
+      title: `${isTr ? '🇹🇷 ' : ''}${rawTitleStr} [${leak.recordCount}]`,
+      rawTitle: rawTitleStr,
       type: 'VERİ_SIZINTISI',
       typeLabel: 'Veri Sızıntısı İhbarı',
       categoryIcon: '🚨',

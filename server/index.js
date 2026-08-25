@@ -166,18 +166,21 @@ app.post('/api/simulate-threat', async (req, res) => {
   const testAttack = {
     id: `SIM-ATK-${Date.now()}`,
     timestamp: new Date().toISOString(),
-    originCountry: 'Anonymous Botnet Core',
+    originCountry: 'Darknet Botnet (Simülasyon)',
     originCode: 'XX',
     originFlag: '🏴‍☠️',
-    targetCountry: 'Türkiye (Ulusal DNS)',
+    targetCountry: 'Türkiye (Ulusal DNS & Finans)',
     targetCode: 'TR',
     targetFlag: '🇹🇷',
     vector: 'Massive Volumetric Multi-Vector SYN/UDP Flood',
     targetSector: 'Kritik Telekom & Finans Omurgası',
-    peakBandwidth: '1.42 Tbps (RECORD LEVEL)',
+    peakBandwidth: '1.42 Tbps (TEST SİMÜLASYONU)',
     packetRate: '320.5 Mpps',
-    severity: 'DEFCON-1',
-    status: 'ACTIVE_ONGOING'
+    severity: 'CRITICAL_VOLUMETRIC',
+    severityLabel: 'KRİTİK HACİM (TEST)',
+    status: 'ACTIVE_ONGOING',
+    isTurkishTarget: true,
+    isSimulated: true
   };
 
   broadcast({

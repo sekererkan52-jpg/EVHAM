@@ -118,6 +118,36 @@ function analyzeThreatTags(title = '', snippet = '') {
   return { tags: [...new Set(tags)], severity, isTurkishEntity };
 }
 
+function isCyberRelevant(title = '', snippet = '') {
+  const text = (title + ' ' + snippet).toLowerCase();
+  
+  // Exclude non-cyber lifestyle / consumer gadget / medical articles
+  const nonCyberKeywords = [
+    'ketone', 'wearable', 'glucose', 'diabetes', 'fda authorizes', 'calorie',
+    'glow-in-the-dark', 'telescope', 'spacex launch', 'astronomy', 'exoplanet',
+    'electric vehicle review', 'car review', 'movie review', 'box office',
+    'album review', 'recipe', 'weight loss', 'fitness tracker', 'smartwatch review',
+    'nintendo switch', 'playstation 5 review', 'graphics card unboxing',
+    'smart glasses review', 'cooking', 'solar flare', 'climate change study'
+  ];
+  if (nonCyberKeywords.some(kw => text.includes(kw))) {
+    return false;
+  }
+
+  // Must match security, threat intel, hacking, infrastructure, or Turkish keyword
+  const cyberKeywords = [
+    'cyber', 'security', 'hack', 'breach', 'leak', 'vulnerab', 'cve', 'patch',
+    'ransomware', 'malware', 'phish', 'ddos', 'botnet', 'exploit', 'zero-day', '0-day',
+    'infostealer', 'threat', 'spyware', 'trojan', 'backdoor', 'cisa', 'usom',
+    'firewall', 'encryption', 'decryption', 'payload', 'attack', 'credential', 'auth',
+    'rce', 'bypass', 'dark web', 'darknet', 'data dump', 'extortion', 'apt', 'nsa', 'fbi',
+    'turkey', 'türkiye', 'telecom', 'outage', 'cert', 'defense', 'cybersecurity',
+    'flaw', 'advisory', 'linux kernel', 'microsoft', 'google chrome', 'apple ios'
+  ];
+  
+  return cyberKeywords.some(kw => text.includes(kw));
+}
+
 import { translateToTurkish } from '../utils/translator.js';
 
 let cachedNews = [];
@@ -133,7 +163,7 @@ export async function fetchSingleSource(sourceConfig) {
 
     if (sourceConfig.type === 'RSS') {
       const feed = await parser.parseURL(targetUrl);
-      rawItems = (feed.items || []).slice(0, 12).map((item, idx) => ({
+      rawItems = (feed.items || []).slice(0, 15).map((item, idx) => ({
         id: `${sourceConfig.id}-${item.guid || item.link || idx}`,
         title: item.title || '',
         link: item.link || '',
@@ -145,7 +175,7 @@ export async function fetchSingleSource(sourceConfig) {
       }));
     } else if (sourceConfig.id === 'src_hn') {
       const topIdsRes = await axios.get(targetUrl, { timeout: 8000 });
-      const topIds = (topIdsRes.data || []).slice(0, 6);
+      const topIds = (topIdsRes.data || []).slice(0, 10);
       const storyPromises = topIds.map(async id => {
         try {
           const itemRes = await axios.get(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, { timeout: 5000 });
@@ -166,6 +196,9 @@ export async function fetchSingleSource(sourceConfig) {
       });
       rawItems = (await Promise.all(storyPromises)).filter(Boolean);
     }
+
+    // Filter strictly for cyber relevance
+    rawItems = rawItems.filter(item => isCyberRelevant(item.title, item.snippet));
 
     const latency = Date.now() - startTime;
     selfHealingEngine.recordSuccess(sourceConfig.id, latency);

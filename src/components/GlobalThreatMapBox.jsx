@@ -113,6 +113,19 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
     return true;
   });
 
+  // Sort attacks strictly by bandwidth (HACİM) for the display table
+  const sortedForDisplay = React.useMemo(() => {
+    return [...filteredAttacks].sort((a, b) => {
+      const parseBw = (str) => {
+        if (!str) return 0;
+        const num = parseFloat(str) || 0;
+        if (String(str).toLowerCase().includes('tbps')) return num * 1000;
+        return num;
+      };
+      return parseBw(b.peakBandwidth) - parseBw(a.peakBandwidth);
+    });
+  }, [filteredAttacks]);
+
   // Compute active height class based on manual height mode
   const activeHeight = React.useMemo(() => {
     switch (heightMode) {
@@ -196,7 +209,7 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
             <Zap className="w-3 h-3 text-yellow-400" />
             <span className="text-[var(--text-muted)]">Zirve Hacim:</span>
             <span className="font-bold text-yellow-300">
-              {filteredAttacks.length > 0 ? filteredAttacks[0].peakBandwidth : '1.42 Tbps'}
+              {sortedForDisplay.length > 0 ? sortedForDisplay[0].peakBandwidth : '1.42 Tbps'}
             </span>
           </div>
           <span className="text-[var(--text-muted)]">|</span>
@@ -218,15 +231,15 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
           <RetroThreatMap attacks={filteredAttacks} onSelectAttack={onSelectAttack} />
         </div>
 
-        {/* Live Attack Trajectory Ticker Table */}
+        {/* Live Attack Trajectory Ticker Table (Sorted by Bandwidth) */}
         <div className="w-full bg-black/85 border border-[var(--border-color)] rounded p-2.5 space-y-2 shrink-0">
           <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] font-bold border-b border-white/5 pb-1">
             <span>CANLI TAARRUZ VEKTÖRÜ & HEDEF SEKTÖR</span>
-            <span>HACİM / PORT / SEVİYE</span>
+            <span>HACİM (AZALAN) / PORT / SEVİYE</span>
           </div>
 
           <div className="divide-y divide-white/5 max-h-[140px] overflow-y-auto space-y-1">
-            {filteredAttacks.map((atk, idx) => (
+            {sortedForDisplay.map((atk, idx) => (
               <div
                 key={atk.id || idx}
                 onClick={() => {
@@ -236,6 +249,11 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
                 className="py-1.5 flex items-center justify-between gap-2 hover:bg-white/5 cursor-pointer text-[11px] group transition-colors rounded px-1"
               >
                 <div className="flex items-center gap-2 truncate">
+                  {atk.isSimulated && (
+                    <span className="text-[9px] px-1 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800 font-bold shrink-0 animate-pulse">
+                      TEST SİMÜLASYONU
+                    </span>
+                  )}
                   <span className="text-gray-200 font-bold truncate">
                     {atk.originFlag} {atk.originCountry} ➔ {atk.targetFlag} {atk.targetCountry}
                   </span>
@@ -249,11 +267,15 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-yellow-300 font-bold text-xs">{atk.peakBandwidth}</span>
-                  <span className="text-[10px] text-gray-400 hidden sm:inline">{atk.port}</span>
+                  <span className="text-[10px] text-gray-400 hidden sm:inline">{atk.port || 'TCP/UDP'}</span>
                   <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${
-                    atk.severity === 'DEFCON-1' ? 'bg-red-950 text-red-400 border border-red-800' : 'bg-yellow-950 text-yellow-400 border border-yellow-800'
+                    atk.severity === 'CRITICAL_VOLUMETRIC' || atk.severity === 'DEFCON-1' 
+                      ? 'bg-red-950 text-red-400 border border-red-800' 
+                      : atk.severity === 'CRITICAL' || atk.severity === 'HIGH'
+                        ? 'bg-orange-950 text-orange-400 border border-orange-800'
+                        : 'bg-yellow-950 text-yellow-400 border border-yellow-800'
                   }`}>
-                    {atk.severity}
+                    {atk.severityLabel || (atk.severity === 'CRITICAL_VOLUMETRIC' ? 'KRİTİK HACİM' : atk.severity)}
                   </span>
                 </div>
               </div>

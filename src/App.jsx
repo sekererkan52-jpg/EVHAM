@@ -20,9 +20,9 @@ import AttackDetailModal from './components/AttackDetailModal';
 import SocCommandTerminal from './components/SocCommandTerminal';
 import WebhookSettingsModal from './components/WebhookSettingsModal';
 import DefconInspectorModal from './components/DefconInspectorModal';
-import DataProvenanceModal from './components/DataProvenanceModal';
 import { buildIncidentsFromTelemetry } from './utils/incidentEngine';
 import { runCorrelationAnalysis } from './utils/correlationEngine';
+import { filterCriticalIncidents, filterActiveIncidents } from './utils/incidentFilters';
 import { downloadSitrepReport } from './utils/sitrepExport';
 import { playPing, playCriticalAlarm, playRecoverySound, toggleAudio } from './utils/audio';
 
@@ -340,8 +340,10 @@ export default function App() {
     return runCorrelationAnalysis(data, allIncidents);
   }, [data, allIncidents]);
 
-  const activeIncidentsCount = allIncidents.length;
-  const criticalIncidentsCount = allIncidents.filter(i => i.severity === 'CRITICAL' || i.status === 'ACTIVE').length;
+  const activeIncidents = useMemo(() => filterActiveIncidents(allIncidents), [allIncidents]);
+  const activeIncidentsCount = activeIncidents.length;
+  const criticalIncidents = useMemo(() => filterCriticalIncidents(allIncidents), [allIncidents]);
+  const criticalIncidentsCount = criticalIncidents.length;
   const last1hCount = allIncidents.filter(i => {
     const d = new Date(i.startedAt).getTime();
     return (Date.now() - d) < 3600000;

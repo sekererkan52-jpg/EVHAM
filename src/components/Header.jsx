@@ -217,8 +217,9 @@ export default function Header({
             </select>
 
             {refreshInterval > 0 ? (
-              <>
-                <span className="font-bold text-[var(--primary-color)] glow-text text-[11px] min-w-[22px] text-right">
+              <div className="flex items-center gap-1" title={`Otomatik Yenileme Periyodu: ${refreshInterval}s | Bir sonraki yenilemeye kalan süre: ${countdown}s`}>
+                <span className="text-[9px] text-[var(--text-muted)]">Kalan:</span>
+                <span className="font-bold text-[var(--primary-color)] glow-text text-[11px] min-w-[20px] text-right">
                   {countdown}s
                 </span>
                 <div className="w-6 bg-black/60 rounded-full h-1.5 border border-[var(--border-color)] overflow-hidden">
@@ -227,9 +228,9 @@ export default function Header({
                     style={{ width: `${Math.min(100, Math.max(0, (countdown / refreshInterval) * 100))}%` }}
                   />
                 </div>
-              </>
+              </div>
             ) : (
-              <span className="text-[9px] text-gray-500 font-bold ml-0.5">[MANUEL]</span>
+              <span className="text-[9px] text-gray-500 font-bold ml-0.5" title="Otomatik yenileme devre dışı">[MANUEL]</span>
             )}
           </div>
         </div>
@@ -569,6 +570,27 @@ export default function Header({
                 <Tv className="w-4 h-4" />
                 <span>CRT EFEKT: {crtEnabled ? 'AÇIK' : 'KAPALI'}</span>
               </button>
+            </div>
+
+            {/* Mobile Box Height Selector */}
+            <div className="flex items-center justify-between p-2 rounded bg-black/60 border border-[var(--border-color)] text-xs">
+              <span className="text-[var(--text-muted)] flex items-center gap-1">
+                <Sliders className="w-3.5 h-3.5" />
+                <span>KUTU YÜKSEKLİĞİ:</span>
+              </span>
+              <select
+                value={boxHeight}
+                onChange={(e) => {
+                  playKeyClick();
+                  setBoxHeight(e.target.value);
+                }}
+                className="bg-black border border-[var(--border-color)] text-[var(--primary-color)] text-xs rounded px-2 py-1 outline-none"
+              >
+                <option value="compact">Kompakt (420px)</option>
+                <option value="standard">Standart (520px)</option>
+                <option value="tall">Geniş (650px)</option>
+                <option value="auto">Otomatik</option>
+              </select>
             </div>
           </div>
         )}

@@ -79,7 +79,7 @@ export function translateWithGlossary(text) {
 }
 
 /**
- * Translates English headline/summary/advisory/leak to Turkish using Google Translate API + glossary cache
+ * Translates English headline/summary/advisory/leak to Turkish using Google Translate API with fallback mirror and glossary
  */
 export async function translateToTurkish(text) {
   if (!text || typeof text !== 'string') return '';
@@ -90,25 +90,37 @@ export async function translateToTurkish(text) {
     return translationCache.get(trimmed);
   }
 
+  // Primary: Google Translate Client Endpoint
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q=${encodeURIComponent(trimmed)}`;
-    const response = await axios.get(url, { timeout: 4000 });
+    const response = await axios.get(url, { timeout: 4500 });
     
     if (response.data && response.data[0]) {
       const translated = response.data[0].map(segment => segment[0]).join('');
-      if (translated) {
+      if (translated && translated.trim()) {
         translationCache.set(trimmed, translated);
         return translated;
       }
     }
   } catch (err) {
-    // Fallback: rule-based glossary replacement
-    const fallbackText = translateWithGlossary(trimmed);
-    translationCache.set(trimmed, fallbackText);
-    return fallbackText;
+    // Secondary: Free MyMemory Translate API Mirror
+    try {
+      const myMemUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed.substring(0, 450))}&langpair=en|tr`;
+      const memRes = await axios.get(myMemUrl, { timeout: 3500 });
+      if (memRes.data?.responseData?.translatedText && !memRes.data.responseData.translatedText.includes('QUERY LENGTH LIMIT')) {
+        const memTrans = memRes.data.responseData.translatedText;
+        translationCache.set(trimmed, memTrans);
+        return memTrans;
+      }
+    } catch {
+      // Proceed to glossary fallback
+    }
   }
 
-  return trimmed;
+  // Tertiary fallback: rule-based glossary replacement
+  const fallbackText = translateWithGlossary(trimmed);
+  translationCache.set(trimmed, fallbackText);
+  return fallbackText;
 }
 
 /**

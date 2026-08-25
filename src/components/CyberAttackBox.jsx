@@ -226,13 +226,18 @@ export default function CyberAttackBox({ attacks = [], onSelectAttack, heightCla
 
                   {/* Badges */}
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {atk.isSimulated && (
+                      <span className="text-[9px] px-1.5 py-0.2 rounded border border-purple-500 bg-purple-950/90 text-purple-200 font-mono font-bold animate-pulse">
+                        TEST SİMÜLASYONU
+                      </span>
+                    )}
                     {atk.isTurkishTarget && (
                       <span className="text-[9px] px-1.5 py-0.2 rounded border border-red-500 bg-red-950/90 text-white font-mono font-bold animate-pulse">
                         🇹🇷 TR HEDEF
                       </span>
                     )}
                     <span className={`text-[10px] px-2 py-0.2 rounded border font-mono font-bold tracking-wider ${getSeverityBadge(atk.severity)}`}>
-                      {atk.severity}
+                      {atk.severityLabel || (atk.severity === 'CRITICAL_VOLUMETRIC' ? 'KRİTİK HACİM' : atk.severity)}
                     </span>
                   </div>
                 </div>
