@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, ShieldAlert, Wifi, Activity, Radio, Signal, Cpu, Server, Globe, Zap, Layers, Maximize2, Minimize2, ChevronUp, ChevronDown } from 'lucide-react';
+import { MapPin, ShieldAlert, Wifi, Activity, Radio, Signal, Cpu, Server, Globe, Zap, Layers, Maximize2, Minimize2 } from 'lucide-react';
 import { playKeyClick } from '../utils/audio';
 
 export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass = 'h-[calc(100vh-190px)] min-h-[500px]' }) {
@@ -14,6 +14,7 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
   const [liveTick, setLiveTick] = useState(0);
   const [selectedRegion, setSelectedRegion] = useState('ALL');
   const [heightMode, setHeightMode] = useState('FIT'); // 'FIT', 'COMPACT', 'STANDARD', 'TALL'
+  const [selectedCityId, setSelectedCityId] = useState('IST');
 
   // Continuous Real-Time Telemetry Loop (every 1.5s live pulse)
   useEffect(() => {
@@ -23,25 +24,23 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
     return () => clearInterval(timer);
   }, []);
 
-  const [selectedCityId, setSelectedCityId] = useState('IST');
-
-  // Real Turkey Geographic Coordinates on normalized 850x380 SVG
+  // Precise Geographic Coordinates on normalized 900x420 Turkey SVG Map
   const cityNodes = [
-    { id: 'IST', name: 'İstanbul', region: 'Marmara', x: 195, y: 78, status: 'NORMAL', latency: `${18 + (liveTick % 3) - 1}ms`, jitter: '1.2ms', packetLoss: '0.001%', traffic: `${(2.1 + (liveTick % 5) * 0.02).toFixed(2)} Tbps`, packetRate: '412 Mpps', isp: 'TT AS9121 / Turkcell AS16135 / Vodafone AS15897', nodes: 'Gayrettepe IXP, Yenibosna DC, Ümraniye Ulusal Düğüm', submarine: 'KAFOS, MedNautilus TR-1', threatScore: 18 },
-    { id: 'ANK', name: 'Ankara', region: 'İç Anadolu', x: 365, y: 135, status: 'NORMAL', latency: `${tt.avgLatencyMs + (liveTick % 2)}ms`, jitter: '1.8ms', packetLoss: '0.002%', traffic: `${(1.2 + (liveTick % 4) * 0.02).toFixed(2)} Tbps`, packetRate: '235 Mpps', isp: 'Türk Telekom (AS9121) Omurga', nodes: 'Ulus Ulusal Omurga, ODTÜ Siber Düğümü, BTK USOM DC', submarine: 'Karadan Koridor Transit', threatScore: 12 },
-    { id: 'IZM', name: 'İzmir', region: 'Ege', x: 135, y: 205, status: 'NORMAL', latency: `${vf.avgLatencyMs + (liveTick % 3) - 1}ms`, jitter: '2.1ms', packetLoss: '0.003%', traffic: `${(820 + (liveTick % 7) * 5)} Gbps`, packetRate: '160 Mpps', isp: 'Vodafone (AS15897) / Superonline', nodes: 'Ege Denizaltı Kablo İstasyonu, Çiğli DC', submarine: 'Turcyc-1, MedNautilus Ege Kolu', threatScore: 14 },
-    { id: 'BUR', name: 'Bursa', region: 'Marmara', x: 205, y: 125, status: 'NORMAL', latency: `${21 + (liveTick % 2)}ms`, jitter: '1.5ms', packetLoss: '0.001%', traffic: '540 Gbps', packetRate: '98 Mpps', isp: 'Türksat Kablonet / TT', nodes: 'Güney Marmara Dağıtım, Nilüfer POP', submarine: 'Marmara Fiber Halka', threatScore: 9 },
-    { id: 'ANT', name: 'Antalya', region: 'Akdeniz', x: 275, y: 275, status: 'NORMAL', latency: `${26 + (liveTick % 3) - 1}ms`, jitter: '2.4ms', packetLoss: '0.004%', traffic: '610 Gbps', packetRate: '115 Mpps', isp: 'Türk Telekom / Turkcell', nodes: 'Akdeniz Fiber İletim Hattı, Serik DC', submarine: 'SeaMeWe-5 Uluslararası Çıkış', threatScore: 16 },
-    { id: 'ADA', name: 'Adana', region: 'Akdeniz', x: 435, y: 255, status: 'NORMAL', latency: `${29 + (liveTick % 2)}ms`, jitter: '2.8ms', packetLoss: '0.005%', traffic: '490 Gbps', packetRate: '88 Mpps', isp: 'Turkcell Superonline / TT', nodes: 'Çukurova Bölge Düğümü, Yüreğir DC', submarine: 'Doğu Akdeniz Fiber Koridoru', threatScore: 11 },
-    { id: 'SAM', name: 'Samsun', region: 'Karadeniz', x: 475, y: 75, status: 'NORMAL', latency: `${25 + (liveTick % 2)}ms`, jitter: '2.0ms', packetLoss: '0.002%', traffic: '380 Gbps', packetRate: '72 Mpps', isp: 'Türk Telekom', nodes: 'Orta Karadeniz Düğümü, Atakum POP', submarine: 'Karadeniz Denizaltı Fiber', threatScore: 8 },
-    { id: 'TRB', name: 'Trabzon', region: 'Karadeniz', x: 605, y: 80, status: 'NORMAL', latency: `${34 + (liveTick % 2)}ms`, jitter: '3.1ms', packetLoss: '0.006%', traffic: '310 Gbps', packetRate: '59 Mpps', isp: 'Türk Telekom', nodes: 'Doğu Karadeniz Transiti, Yomra DC', submarine: 'Kafkasya Fiber Bağlantısı', threatScore: 10 },
-    { id: 'ERZ', name: 'Erzurum', region: 'Doğu Anadolu', x: 685, y: 130, status: 'NORMAL', latency: `${37 + (liveTick % 2)}ms`, jitter: '3.5ms', packetLoss: '0.007%', traffic: '260 Gbps', packetRate: '48 Mpps', isp: 'Türk Telekom', nodes: 'Doğu Anadolu Omurga POP, Palandöken DC', submarine: 'İran/Kafkasya Karasal Koridor', threatScore: 13 },
-    { id: 'DIY', name: 'Diyarbakır', region: 'Güneydoğu', x: 660, y: 215, status: 'NORMAL', latency: `${35 + (liveTick % 2)}ms`, jitter: '3.3ms', packetLoss: '0.006%', traffic: '340 Gbps', packetRate: '64 Mpps', isp: 'Türk Telekom / Turkcell', nodes: 'Güneydoğu Fiber Koridoru, Kayapınar DC', submarine: 'Ortadoğu Transit Ağı', threatScore: 15 },
-    { id: 'GAZ', name: 'Gaziantep', region: 'Güneydoğu', x: 530, y: 255, status: 'NORMAL', latency: `${31 + (liveTick % 2)}ms`, jitter: '2.9ms', packetLoss: '0.004%', traffic: '450 Gbps', packetRate: '82 Mpps', isp: 'Turkcell Superonline', nodes: 'Güneydoğu Transit Düğümü, Şehitkamil POP', submarine: 'Suriye/Irak Sınır Karasal Omurga', threatScore: 17 },
-    { id: 'KON', name: 'Konya', region: 'İç Anadolu', x: 345, y: 215, status: 'NORMAL', latency: '27ms', jitter: '2.2ms', packetLoss: '0.003%', traffic: '410 Gbps', packetRate: '76 Mpps', isp: 'Türk Telekom / Vodafone', nodes: 'İç Anadolu Güney Dağıtım Düğümü', submarine: 'İç Anadolu Fiber Ring', threatScore: 7 },
-    { id: 'KAY', name: 'Kayseri', region: 'İç Anadolu', x: 465, y: 185, status: 'NORMAL', latency: '28ms', jitter: '2.5ms', packetLoss: '0.003%', traffic: '350 Gbps', packetRate: '65 Mpps', isp: 'Türk Telekom', nodes: 'Kapadokya Transit Omurga POP', submarine: 'Doğu-Batı Karasal Köprü', threatScore: 9 },
-    { id: 'ESK', name: 'Eskişehir', region: 'İç Anadolu', x: 265, y: 135, status: 'NORMAL', latency: '22ms', jitter: '1.6ms', packetLoss: '0.002%', traffic: '390 Gbps', packetRate: '71 Mpps', isp: 'Türk Telekom / Superonline', nodes: 'Hızlı Fiber Transit İstasyonu', submarine: 'İstanbul-Ankara Yedek Hattı', threatScore: 6 },
-    { id: 'DEN', name: 'Denizli', region: 'Ege', x: 200, y: 235, status: 'NORMAL', latency: '27ms', jitter: '2.3ms', packetLoss: '0.004%', traffic: '290 Gbps', packetRate: '54 Mpps', isp: 'Vodafone / Türk Telekom', nodes: 'Güney Ege İletim İstasyonu', submarine: 'Ege-Akdeniz Karasal Birleşimi', threatScore: 8 }
+    { id: 'IST', name: 'İstanbul', region: 'Marmara', x: 215, y: 92, status: 'NORMAL', latency: `${18 + (liveTick % 3) - 1}ms`, jitter: '1.2ms', packetLoss: '0.001%', traffic: `${(2.1 + (liveTick % 5) * 0.02).toFixed(2)} Tbps`, packetRate: '412 Mpps', isp: 'TT AS9121 / Turkcell AS16135 / Vodafone AS15897', nodes: 'Gayrettepe IXP, Yenibosna DC, Ümraniye Ulusal Düğüm', submarine: 'KAFOS, MedNautilus TR-1', threatScore: 18 },
+    { id: 'ANK', name: 'Ankara', region: 'İç Anadolu', x: 405, y: 158, status: 'NORMAL', latency: `${tt.avgLatencyMs + (liveTick % 2)}ms`, jitter: '1.8ms', packetLoss: '0.002%', traffic: `${(1.2 + (liveTick % 4) * 0.02).toFixed(2)} Tbps`, packetRate: '235 Mpps', isp: 'Türk Telekom (AS9121) Omurga', nodes: 'Ulus Ulusal Omurga, ODTÜ Siber Düğümü, BTK USOM DC', submarine: 'Karadan Koridor Transit', threatScore: 12 },
+    { id: 'IZM', name: 'İzmir', region: 'Ege', x: 155, y: 232, status: 'NORMAL', latency: `${vf.avgLatencyMs + (liveTick % 3) - 1}ms`, jitter: '2.1ms', packetLoss: '0.003%', traffic: `${(820 + (liveTick % 7) * 5)} Gbps`, packetRate: '160 Mpps', isp: 'Vodafone (AS15897) / Superonline', nodes: 'Ege Denizaltı Kablo İstasyonu, Çiğli DC', submarine: 'Turcyc-1, MedNautilus Ege Kolu', threatScore: 14 },
+    { id: 'BUR', name: 'Bursa', region: 'Marmara', x: 228, y: 148, status: 'NORMAL', latency: `${21 + (liveTick % 2)}ms`, jitter: '1.5ms', packetLoss: '0.001%', traffic: '540 Gbps', packetRate: '98 Mpps', isp: 'Türksat Kablonet / TT', nodes: 'Güney Marmara Dağıtım, Nilüfer POP', submarine: 'Marmara Fiber Halka', threatScore: 9 },
+    { id: 'ANT', name: 'Antalya', region: 'Akdeniz', x: 308, y: 315, status: 'NORMAL', latency: `${26 + (liveTick % 3) - 1}ms`, jitter: '2.4ms', packetLoss: '0.004%', traffic: '610 Gbps', packetRate: '115 Mpps', isp: 'Türk Telekom / Turkcell', nodes: 'Akdeniz Fiber İletim Hattı, Serik DC', submarine: 'SeaMeWe-5 Uluslararası Çıkış', threatScore: 16 },
+    { id: 'ADA', name: 'Adana', region: 'Akdeniz', x: 480, y: 295, status: 'NORMAL', latency: `${29 + (liveTick % 2)}ms`, jitter: '2.8ms', packetLoss: '0.005%', traffic: '490 Gbps', packetRate: '88 Mpps', isp: 'Turkcell Superonline / TT', nodes: 'Çukurova Bölge Düğümü, Yüreğir DC', submarine: 'Doğu Akdeniz Fiber Koridoru', threatScore: 11 },
+    { id: 'SAM', name: 'Samsun', region: 'Karadeniz', x: 520, y: 88, status: 'NORMAL', latency: `${25 + (liveTick % 2)}ms`, jitter: '2.0ms', packetLoss: '0.002%', traffic: '380 Gbps', packetRate: '72 Mpps', isp: 'Türk Telekom', nodes: 'Orta Karadeniz Düğümü, Atakum POP', submarine: 'Karadeniz Denizaltı Fiber', threatScore: 8 },
+    { id: 'TRB', name: 'Trabzon', region: 'Karadeniz', x: 670, y: 95, status: 'NORMAL', latency: `${34 + (liveTick % 2)}ms`, jitter: '3.1ms', packetLoss: '0.006%', traffic: '310 Gbps', packetRate: '59 Mpps', isp: 'Türk Telekom', nodes: 'Doğu Karadeniz Transiti, Yomra DC', submarine: 'Kafkasya Fiber Bağlantısı', threatScore: 10 },
+    { id: 'ERZ', name: 'Erzurum', region: 'Doğu Anadolu', x: 750, y: 152, status: 'NORMAL', latency: `${37 + (liveTick % 2)}ms`, jitter: '3.5ms', packetLoss: '0.007%', traffic: '260 Gbps', packetRate: '48 Mpps', isp: 'Türk Telekom', nodes: 'Doğu Anadolu Omurga POP, Palandöken DC', submarine: 'İran/Kafkasya Karasal Koridor', threatScore: 13 },
+    { id: 'DIY', name: 'Diyarbakır', region: 'Güneydoğu', x: 725, y: 248, status: 'NORMAL', latency: `${35 + (liveTick % 2)}ms`, jitter: '3.3ms', packetLoss: '0.006%', traffic: '340 Gbps', packetRate: '64 Mpps', isp: 'Türk Telekom / Turkcell', nodes: 'Güneydoğu Fiber Koridoru, Kayapınar DC', submarine: 'Ortadoğu Transit Ağı', threatScore: 15 },
+    { id: 'GAZ', name: 'Gaziantep', region: 'Güneydoğu', x: 585, y: 295, status: 'NORMAL', latency: `${31 + (liveTick % 2)}ms`, jitter: '2.9ms', packetLoss: '0.004%', traffic: '450 Gbps', packetRate: '82 Mpps', isp: 'Turkcell Superonline', nodes: 'Güneydoğu Transit Düğümü, Şehitkamil POP', submarine: 'Suriye/Irak Sınır Karasal Omurga', threatScore: 17 },
+    { id: 'KON', name: 'Konya', region: 'İç Anadolu', x: 380, y: 248, status: 'NORMAL', latency: '27ms', jitter: '2.2ms', packetLoss: '0.003%', traffic: '410 Gbps', packetRate: '76 Mpps', isp: 'Türk Telekom / Vodafone', nodes: 'İç Anadolu Güney Dağıtım Düğümü', submarine: 'İç Anadolu Fiber Ring', threatScore: 7 },
+    { id: 'KAY', name: 'Kayseri', region: 'İç Anadolu', x: 512, y: 215, status: 'NORMAL', latency: '28ms', jitter: '2.5ms', packetLoss: '0.003%', traffic: '350 Gbps', packetRate: '65 Mpps', isp: 'Türk Telekom', nodes: 'Kapadokya Transit Omurga POP', submarine: 'Doğu-Batı Karasal Köprü', threatScore: 9 },
+    { id: 'ESK', name: 'Eskişehir', region: 'İç Anadolu', x: 295, y: 158, status: 'NORMAL', latency: '22ms', jitter: '1.6ms', packetLoss: '0.002%', traffic: '390 Gbps', packetRate: '71 Mpps', isp: 'Türk Telekom / Superonline', nodes: 'Hızlı Fiber Transit İstasyonu', submarine: 'İstanbul-Ankara Yedek Hattı', threatScore: 6 },
+    { id: 'DEN', name: 'Denizli', region: 'Ege', x: 228, y: 268, status: 'NORMAL', latency: '27ms', jitter: '2.3ms', packetLoss: '0.004%', traffic: '290 Gbps', packetRate: '54 Mpps', isp: 'Vodafone / Türk Telekom', nodes: 'Güney Ege İletim İstasyonu', submarine: 'Ege-Akdeniz Karasal Birleşimi', threatScore: 8 }
   ];
 
   const regionsList = [
@@ -68,12 +67,35 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
     }
   }, [heightMode, defaultHeightClass]);
 
+  // Animated Trunk Fiber Routes
+  const trunkFiberRoutes = [
+    { from: 'IST', to: 'ANK', main: true },
+    { from: 'IST', to: 'BUR', main: true },
+    { from: 'BUR', to: 'IZM', main: true },
+    { from: 'BUR', to: 'ESK', main: false },
+    { from: 'ESK', to: 'ANK', main: true },
+    { from: 'IZM', to: 'DEN', main: false },
+    { from: 'DEN', to: 'ANT', main: false },
+    { from: 'ANK', to: 'KON', main: true },
+    { from: 'KON', to: 'ANT', main: false },
+    { from: 'ANK', to: 'SAM', main: true },
+    { from: 'SAM', to: 'TRB', main: true },
+    { from: 'ANK', to: 'KAY', main: true },
+    { from: 'KAY', to: 'ADA', main: false },
+    { from: 'ADA', to: 'GAZ', main: true },
+    { from: 'GAZ', to: 'DIY', main: true },
+    { from: 'ANK', to: 'ERZ', main: true },
+    { from: 'ERZ', to: 'TRB', main: false },
+    { from: 'ERZ', to: 'DIY', main: false },
+    { from: 'ANT', to: 'ADA', main: false }
+  ];
+
   return (
     <div className={`retro-box rounded flex flex-col font-mono overflow-hidden transition-all duration-300 ${activeHeight}`}>
       {/* Header with Manual Height Controls */}
       <div className="retro-box-header h-11 px-3 py-0 flex items-center justify-between border-b border-[var(--border-color)] bg-black/40 shrink-0">
         <div className="flex items-center gap-2 truncate">
-          <MapPin className="w-4 h-4 text-red-500 shrink-0" />
+          <MapPin className="w-4 h-4 text-red-500 shrink-0 animate-pulse" />
           <h3 className="text-xs sm:text-sm font-bold tracking-wider text-[var(--primary-color)] flex items-center gap-1.5 truncate">
             <span>TÜRKİYE ULUSAL SİBER & FİBER OMURGA HARİTASI</span>
             <span className="text-[9px] px-1.5 py-0.2 bg-red-950/70 border border-red-800 text-red-400 rounded shrink-0">
@@ -144,164 +166,184 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
       {/* Main SVG Map + Detailed Telemetry Area */}
       <div className="flex-1 min-h-0 p-3 flex flex-col justify-between relative bg-[#03060a] space-y-2 overflow-hidden">
         
-        {/* Vector Map Container - Realistic Turkey Geography */}
-        <div className="relative w-full h-[220px] sm:h-[260px] flex-1 min-h-[180px] flex items-center justify-center bg-black/60 rounded border border-white/5 overflow-hidden">
-          <svg viewBox="0 0 850 380" className="w-full h-full drop-shadow-[0_0_20px_rgba(0,255,102,0.15)] select-none">
+        {/* Vector Map Container - Accurate Realistic Turkey Geography */}
+        <div className="relative w-full h-[240px] sm:h-[280px] flex-1 min-h-[200px] flex items-center justify-center bg-black/60 rounded border border-white/5 overflow-hidden">
+          <svg viewBox="0 0 900 420" className="w-full h-full drop-shadow-[0_0_25px_rgba(0,255,102,0.18)] select-none">
             
-            {/* Background Map Grid */}
+            {/* Background Map Grid & Visual Filters */}
             <defs>
-              <pattern id="tr-tactical-grid" width="25" height="25" patternUnits="userSpaceOnUse">
-                <path d="M 25 0 L 0 0 0 25" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="0.8" />
+              <pattern id="tr-tactical-grid-detailed" width="30" height="30" patternUnits="userSpaceOnUse">
+                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(0,240,255,0.04)" strokeWidth="0.8" />
               </pattern>
               
-              {/* Radar glow filter */}
-              <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
+              {/* Neon Glow Filter */}
+              <filter id="neon-glow-enhanced" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
                   <feMergeNode in="SourceGraphic" />
                 </feMerge>
               </filter>
-            </defs>
-            <rect width="850" height="380" fill="url(#tr-tactical-grid)" />
 
-            {/* Realistic Detailed Geographic Turkey Map (Yüksek Çözünürlüklü Gerçek Coğrafi Harita) */}
+              {/* Radar Scan Linear Gradient */}
+              <linearGradient id="radar-sweep-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(0, 240, 255, 0)" />
+                <stop offset="50%" stopColor="rgba(0, 240, 255, 0.08)" />
+                <stop offset="100%" stopColor="rgba(0, 255, 102, 0.25)" />
+              </linearGradient>
+            </defs>
+            <rect width="900" height="420" fill="url(#tr-tactical-grid-detailed)" />
+
+            {/* Sweep radar beam overlay */}
+            <rect width="900" height="420" fill="url(#radar-sweep-grad)" opacity="0.4" className="animate-pulse" />
+
+            {/* ========================================================================= */}
+            {/* REALISTIC HIGH-PRECISION GEOGRAPHIC TURKEY VECTOR MAP                    */}
+            {/* ========================================================================= */}
             
-            {/* 1. Trakya & Gelibolu (Thrace & Gallipoli with Saros Gulf, Bosphorus & Dardanelles) */}
+            {/* 1. Trakya & Gelibolu Yarımadası (Thrace & Gallipoli with Saros Gulf, Bosphorus & Dardanelles) */}
             <path
-              d="M 78 48 
-                 C 88 32, 118 24, 142 32 
-                 C 158 38, 172 52, 185 65 
-                 C 188 72, 184 80, 176 82 
-                 C 165 85, 148 88, 136 94 
-                 C 122 100, 108 112, 102 120 
-                 C 98 126, 92 124, 94 115 
-                 C 96 104, 105 98, 100 88 
-                 C 95 78, 80 82, 75 70 
-                 C 72 60, 70 55, 78 48 Z"
-              fill="#081b2a"
-              stroke="rgba(0, 240, 255, 0.7)"
-              strokeWidth="1.8"
-              filter="url(#neon-glow)"
+              d="M 85 55 
+                 C 98 38, 130 28, 158 36 
+                 C 176 44, 192 58, 206 74 
+                 C 210 82, 204 90, 195 94 
+                 C 182 98, 162 102, 148 108 
+                 C 134 115, 118 128, 112 138 
+                 C 107 145, 100 142, 102 132 
+                 C 105 118, 115 112, 110 100 
+                 C 104 88, 88 92, 82 78 
+                 C 78 68, 76 62, 85 55 Z"
+              fill="#081c2c"
+              stroke="rgba(0, 240, 255, 0.85)"
+              strokeWidth="2"
+              filter="url(#neon-glow-enhanced)"
               className="hover:stroke-[var(--primary-color)] transition-colors"
             />
 
             {/* 2. Anatolia Main Landmass (Anadolu Ana Karası - Bütün Körfezler, Burunlar ve Sınırlar) */}
             <path
-              d="M 194 72
-                 C 205 68, 225 65, 250 64
-                 C 285 64, 320 62, 355 58
-                 C 385 55, 410 48, 430 38
-                 C 440 32, 452 35, 455 45
-                 C 458 55, 470 65, 490 62
-                 C 515 58, 540 62, 570 65
-                 C 610 68, 655 64, 700 70
-                 C 730 75, 765 80, 785 92
-                 C 805 102, 820 120, 828 142
-                 C 832 152, 824 165, 818 175
-                 C 812 185, 820 205, 815 220
-                 C 810 235, 800 252, 785 265
-                 C 770 278, 745 272, 725 275
-                 C 695 278, 665 275, 635 272
-                 C 595 270, 560 274, 530 282
-                 C 518 286, 510 300, 508 318
-                 C 506 332, 495 330, 488 315
-                 C 482 300, 470 285, 452 282
-                 C 435 280, 418 295, 400 315
-                 C 385 330, 368 335, 350 322
-                 C 335 310, 318 295, 298 285
-                 C 280 275, 260 278, 245 292
-                 C 230 308, 215 315, 195 305
-                 C 178 295, 160 282, 145 285
-                 C 132 288, 120 280, 115 268
-                 C 108 252, 120 242, 112 232
-                 C 105 222, 118 210, 125 198
-                 C 130 188, 110 180, 102 168
-                 C 95 155, 108 145, 115 135
-                 C 122 125, 110 115, 120 105
-                 C 130 95, 150 98, 168 96
-                 C 185 94, 190 85, 194 72 Z"
-              fill="#06131f"
-              stroke="rgba(0, 240, 255, 0.85)"
-              strokeWidth="2"
-              filter="url(#neon-glow)"
+              d="M 216 82
+                 C 230 76, 252 74, 280 72
+                 C 320 72, 360 70, 400 65
+                 C 432 62, 460 54, 482 42
+                 C 494 36, 508 40, 512 52
+                 C 515 64, 528 75, 550 72
+                 C 580 68, 610 72, 642 75
+                 C 688 78, 740 74, 790 82
+                 C 824 88, 862 94, 884 108
+                 C 896 116, 902 132, 904 150
+                 C 906 168, 895 185, 888 198
+                 C 882 210, 890 232, 884 248
+                 C 878 265, 868 284, 850 298
+                 C 832 312, 805 306, 782 310
+                 C 750 314, 715 310, 682 306
+                 C 638 304, 598 308, 565 318
+                 C 552 322, 542 338, 540 358
+                 C 538 374, 526 372, 518 355
+                 C 512 338, 498 322, 478 318
+                 C 460 315, 440 332, 420 355
+                 C 402 372, 384 378, 364 362
+                 C 348 348, 328 332, 305 322
+                 C 285 312, 262 315, 245 330
+                 C 228 348, 212 355, 190 344
+                 C 172 332, 152 318, 135 322
+                 C 120 325, 108 315, 102 302
+                 C 95 284, 108 272, 98 262
+                 C 90 250, 105 236, 112 222
+                 C 118 210, 96 202, 88 188
+                 C 80 174, 95 162, 102 152
+                 C 110 140, 96 130, 108 118
+                 C 120 106, 142 110, 162 108
+                 C 182 106, 206 96, 216 82 Z"
+              fill="#061422"
+              stroke="rgba(0, 240, 255, 0.95)"
+              strokeWidth="2.2"
+              filter="url(#neon-glow-enhanced)"
               className="transition-all hover:stroke-[var(--primary-color)]"
             />
 
-            {/* Marmara Denizi İç Su Yolu & Boğazlar */}
+            {/* Marmara Denizi İç Su Yolu & Boğazlar (İstanbul & Çanakkale Boğazı) */}
             <path
-              d="M 172 75 C 182 82, 192 88, 185 92 C 175 95, 158 92, 145 90 C 152 82, 162 76, 172 75 Z"
-              fill="#03070d"
-              stroke="rgba(0, 240, 255, 0.4)"
-              strokeWidth="1.2"
+              d="M 192 85 C 204 92, 215 100, 208 105 C 196 108, 178 105, 162 102 C 170 94, 182 86, 192 85 Z"
+              fill="#02060c"
+              stroke="rgba(0, 240, 255, 0.5)"
+              strokeWidth="1.4"
             />
 
-            {/* Realistic Inland Lakes (Van Gölü & Tuz Gölü) */}
-            {/* Van Gölü (Gerçek Kıyı Girintileri) */}
+            {/* Gerçek İç Göller: Van Gölü (Detaylı Kıyı Kıvrımları) */}
             <path
-              d="M 748 182 C 758 170, 775 168, 788 178 C 794 186, 788 198, 778 204 C 765 208, 750 200, 744 192 C 742 188, 745 184, 748 182 Z"
-              fill="#03080e"
+              d="M 835 205 C 848 190, 868 188, 882 200 C 890 210, 882 224, 870 230 C 856 235, 838 226, 830 216 C 828 212, 832 208, 835 205 Z"
+              fill="#02070d"
               stroke="#00f0ff"
-              strokeWidth="1.5"
+              strokeWidth="1.6"
+              filter="url(#neon-glow-enhanced)"
             />
             {/* Tuz Gölü */}
             <path
-              d="M 362 175 C 375 168, 388 176, 384 195 C 380 208, 368 214, 358 202 C 352 192, 355 180, 362 175 Z"
-              fill="#03080e"
-              stroke="rgba(0, 240, 255, 0.6)"
-              strokeWidth="1.2"
+              d="M 402 198 C 416 190, 430 200, 426 220 C 420 235, 408 242, 396 228 C 390 218, 394 204, 402 198 Z"
+              fill="#02070d"
+              stroke="rgba(0, 240, 255, 0.7)"
+              strokeWidth="1.3"
             />
-            {/* Beyşehir Gölü */}
+            {/* Beyşehir & Eğirdir Gölleri */}
             <path
-              d="M 285 224 C 292 216, 298 222, 296 235 C 292 242, 282 238, 285 224 Z"
-              fill="#03080e"
-              stroke="rgba(0, 240, 255, 0.5)"
-              strokeWidth="1"
+              d="M 318 252 C 326 244, 332 250, 330 264 C 325 272, 314 268, 318 252 Z"
+              fill="#02070d"
+              stroke="rgba(0, 240, 255, 0.6)"
+              strokeWidth="1.1"
             />
 
-            {/* Submarine International Cable Routes */}
-            <g stroke="#00f0ff" strokeWidth="1.2" strokeDasharray="3,3" opacity="0.65">
-              <path d="M 50 30 Q 120 50 195 78" fill="none" />
-              <path d="M 135 205 Q 80 280 275 275" fill="none" />
-              <path d="M 275 275 Q 360 330 435 255" fill="none" />
+            {/* ========================================================================= */}
+            {/* SUBMARINE INTERNATIONAL FIBER OPTIC CABLES (Denizaltı Kablo Hatları)     */}
+            {/* ========================================================================= */}
+            <g stroke="#00f0ff" strokeWidth="1.5" strokeDasharray="4,4" opacity="0.75">
+              <path d="M 50 35 Q 130 60 215 92" fill="none" />
+              <path d="M 155 232 Q 90 310 308 315" fill="none" />
+              <path d="M 308 315 Q 400 375 480 295" fill="none" />
             </g>
 
-            {/* Inter-City High-Speed Fiber Trunk Lines */}
-            <g stroke="rgba(0, 240, 255, 0.35)" strokeWidth="1.5" strokeDasharray="4,3">
-              {/* Istanbul to Ankara Core Trunk */}
-              <line x1="195" y1="78" x2="365" y2="135" stroke="rgba(0,255,102,0.75)" strokeWidth="2.5" />
-              {/* Istanbul to Bursa & Izmir */}
-              <line x1="195" y1="78" x2="205" y2="125" />
-              <line x1="205" y1="125" x2="135" y2="205" />
-              <line x1="205" y1="125" x2="265" y2="135" />
-              <line x1="265" y1="135" x2="365" y2="135" />
-              {/* Izmir to Denizli & Antalya */}
-              <line x1="135" y1="205" x2="200" y2="235" />
-              <line x1="200" y1="235" x2="275" y2="275" />
-              {/* Ankara to Konya & Kayseri */}
-              <line x1="365" y1="135" x2="345" y2="215" />
-              <line x1="345" y1="215" x2="435" y2="255" />
-              <line x1="365" y1="135" x2="465" y2="185" />
-              <line x1="465" y1="185" x2="435" y2="255" />
-              {/* Ankara to Samsun */}
-              <line x1="365" y1="135" x2="475" y2="75" />
-              {/* Samsun to Trabzon */}
-              <line x1="475" y1="75" x2="605" y2="80" />
-              {/* Ankara to Adana */}
-              <line x1="365" y1="135" x2="435" y2="255" />
-              {/* Adana to Gaziantep & Diyarbakir */}
-              <line x1="435" y1="255" x2="530" y2="255" />
-              <line x1="530" y1="255" x2="660" y2="215" />
-              {/* Ankara to Erzurum */}
-              <line x1="365" y1="135" x2="685" y2="130" />
-              {/* Erzurum to Trabzon & Diyarbakir */}
-              <line x1="685" y1="130" x2="605" y2="80" />
-              <line x1="685" y1="130" x2="660" y2="215" />
-              {/* Antalya to Adana */}
-              <line x1="275" y1="275" x2="435" y2="255" />
+            {/* ========================================================================= */}
+            {/* INTER-CITY HIGH SPEED FIBER OPTIC BACKBONE WITH LASER PULSES              */}
+            {/* ========================================================================= */}
+            <g stroke="rgba(0, 240, 255, 0.4)" strokeWidth="1.8">
+              {trunkFiberRoutes.map((route, idx) => {
+                const c1 = cityNodes.find(c => c.id === route.from);
+                const c2 = cityNodes.find(c => c.id === route.to);
+                if (!c1 || !c2) return null;
+
+                const isMain = route.main;
+                return (
+                  <g key={`trunk-${idx}`}>
+                    {/* Background Static Line */}
+                    <line
+                      x1={c1.x}
+                      y1={c1.y}
+                      x2={c2.x}
+                      y2={c2.y}
+                      stroke={isMain ? 'rgba(0, 255, 102, 0.45)' : 'rgba(0, 240, 255, 0.25)'}
+                      strokeWidth={isMain ? "2" : "1.2"}
+                      strokeDasharray={isMain ? "none" : "3,3"}
+                    />
+                    {/* Animated Pulsing Laser Data Beam */}
+                    <line
+                      x1={c1.x}
+                      y1={c1.y}
+                      x2={c2.x}
+                      y2={c2.y}
+                      stroke={isMain ? '#00ff66' : '#00f0ff'}
+                      strokeWidth={isMain ? "2.5" : "1.5"}
+                      strokeDasharray="10, 40"
+                      strokeDashoffset={-liveTick * 15 - idx * 8}
+                      className="transition-all duration-300"
+                    />
+                  </g>
+                );
+              })}
             </g>
 
-            {/* City Nodes */}
+            {/* ========================================================================= */}
+            {/* 15 NATIONAL POP NODES (Şehir Siber & Telekom Düğümleri)                  */}
+            {/* ========================================================================= */}
             {filteredCityNodes.map(c => {
               const isSelected = selectedCityId === c.id;
               const isMega = c.id === 'IST' || c.id === 'ANK' || c.id === 'IZM';
@@ -314,41 +356,41 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
                   }}
                   className="cursor-pointer group"
                 >
-                  {/* Ping Animation Wave */}
+                  {/* Ping Animation Ripple Waves */}
                   <circle
                     cx={c.x}
                     cy={c.y}
-                    r={isSelected ? 22 : isMega ? 15 : 10}
+                    r={isSelected ? 24 : isMega ? 16 : 11}
                     fill="none"
                     stroke={isSelected ? '#ff2a55' : '#00ff66'}
                     strokeWidth="1.2"
-                    opacity={isSelected ? 0.9 : 0.35}
+                    opacity={isSelected ? 0.95 : 0.4}
                     className="animate-ping"
-                    style={{ animationDuration: isSelected ? '1.5s' : '3s' }}
+                    style={{ animationDuration: isSelected ? '1.2s' : '2.5s' }}
                   />
 
                   {/* Core Node Indicator */}
                   <circle
                     cx={c.x}
                     cy={c.y}
-                    r={isSelected ? 7 : isMega ? 5.5 : 4}
-                    fill={isSelected ? '#ff2a55' : '#00ff66'}
+                    r={isSelected ? 7.5 : isMega ? 6 : 4.5}
+                    fill={isSelected ? '#ff2a55' : isMega ? '#00ff66' : '#00f0ff'}
                     stroke="#000"
-                    strokeWidth="1.5"
-                    filter="url(#neon-glow)"
+                    strokeWidth="1.8"
+                    filter="url(#neon-glow-enhanced)"
                     className="group-hover:scale-125 transition-transform"
                   />
 
                   {/* City Name Label */}
                   <text
                     x={c.x}
-                    y={c.y - 10}
+                    y={c.y - 11}
                     textAnchor="middle"
-                    fontSize={isSelected ? "11" : isMega ? "10" : "9"}
-                    fill={isSelected ? '#ffccd5' : '#98c0d9'}
+                    fontSize={isSelected ? "11.5" : isMega ? "10.5" : "9.5"}
+                    fill={isSelected ? '#ffccd5' : '#c8e1ff'}
                     fontFamily="monospace"
                     fontWeight="bold"
-                    className="select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                    className="select-none drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)]"
                   >
                     {c.name}
                   </text>
@@ -415,4 +457,3 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
     </div>
   );
 }
-
