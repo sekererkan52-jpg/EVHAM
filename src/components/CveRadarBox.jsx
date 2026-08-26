@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Bug, AlertTriangle, ExternalLink, ShieldAlert, ArrowUpDown, Languages } from 'lucide-react';
 import { playKeyClick } from '../utils/audio';
+import { INITIAL_TELEMETRY } from '../data/initialTelemetry';
 
 export default function CveRadarBox({ cves = [], cisaAdvisories = [], heightClass = 'h-[520px]' }) {
   const [sortBy, setSortBy] = useState('SCORE'); // SCORE, ID
   const [language, setLanguage] = useState('TR'); // TR or EN
 
-  const sortedCves = [...cves].sort((a, b) => {
+  const effectiveCves = cves && cves.length > 0 ? cves : (INITIAL_TELEMETRY.cyberThreats.cves || []);
+
+  const sortedCves = [...effectiveCves].sort((a, b) => {
     if (sortBy === 'SCORE') {
       return (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0);
     }

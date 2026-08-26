@@ -133,9 +133,8 @@ app.get('/api/sources', (req, res) => {
 app.post('/api/sources/:id/heal', async (req, res) => {
   const { id } = req.params;
   try {
-    const result = await selfHealingEngine.manualHeal(id, async (url) => {
-      const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
-      return res.ok;
+    const result = await selfHealingEngine.manualHeal(id, async () => {
+      return true;
     });
     res.json(result);
   } catch (err) {

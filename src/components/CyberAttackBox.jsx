@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldAlert, Crosshair, Zap, Activity, Filter, Globe, List, ArrowUpDown } from 'lucide-react';
 import { playKeyClick } from '../utils/audio';
+import { INITIAL_TELEMETRY } from '../data/initialTelemetry';
 import RetroThreatMap from './RetroThreatMap';
 
 export default function CyberAttackBox({ attacks = [], onSelectAttack, heightClass = 'h-[520px]' }) {
@@ -8,27 +9,34 @@ export default function CyberAttackBox({ attacks = [], onSelectAttack, heightCla
   const [sortBy, setSortBy] = useState('INTENSITY'); // INTENSITY, TURKEY, SEVERITY, TIME
   const [viewMode, setViewMode] = useState('STREAM'); // STREAM or MAP
 
+  const effectiveAttacks = attacks && attacks.length > 0 ? attacks : (INITIAL_TELEMETRY.cyberThreats.ddosAttacks || []);
+
+  const parseBw = (str) => {
+    if (!str) return 0;
+    const num = parseFloat(str) || 0;
+    if (String(str).toLowerCase().includes('tbps')) return num * 1000;
+    return num;
+  };
+
   // Filter & Sort dynamically by intensity / severity / TR priority
-  const sortedAndFiltered = [...attacks]
+  const sortedAndFiltered = [...effectiveAttacks]
     .filter(a => {
       if (filterSeverity === 'ALL') return true;
+      if (filterSeverity === 'DEFCON-1') return a.severity === 'DEFCON-1' || a.severity === 'CRITICAL_VOLUMETRIC';
+      if (filterSeverity === 'CRITICAL') return a.severity === 'CRITICAL' || a.severity === 'CRITICAL_VOLUMETRIC' || a.severity === 'DEFCON-1';
       return a.severity === filterSeverity;
     })
     .sort((a, b) => {
       if (sortBy === 'INTENSITY') {
-        const valA = parseFloat(a.peakBandwidth) || 0;
-        const valB = parseFloat(b.peakBandwidth) || 0;
-        return valB - valA;
+        return parseBw(b.peakBandwidth) - parseBw(a.peakBandwidth);
       }
       if (sortBy === 'TURKEY') {
         if (a.isTurkishTarget && !b.isTurkishTarget) return -1;
         if (!a.isTurkishTarget && b.isTurkishTarget) return 1;
-        const valA = parseFloat(a.peakBandwidth) || 0;
-        const valB = parseFloat(b.peakBandwidth) || 0;
-        return valB - valA;
+        return parseBw(b.peakBandwidth) - parseBw(a.peakBandwidth);
       }
       if (sortBy === 'SEVERITY') {
-        const score = (s) => (s === 'DEFCON-1' ? 4 : s === 'CRITICAL' ? 3 : s === 'HIGH' ? 2 : 1);
+        const score = (s) => (s === 'CRITICAL_VOLUMETRIC' || s === 'DEFCON-1' ? 4 : s === 'CRITICAL' ? 3 : s === 'HIGH' ? 2 : 1);
         return score(b.severity) - score(a.severity);
       }
       if (sortBy === 'TIME') {
