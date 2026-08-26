@@ -5,7 +5,7 @@ import { playKeyClick } from '../utils/audio';
 
 export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heightClass: defaultHeightClass = 'h-[calc(100vh-190px)] min-h-[500px]' }) {
   const [filterSeverity, setFilterSeverity] = useState('ALL');
-  const [heightMode, setHeightMode] = useState('FIT'); // 'FIT', 'COMPACT', 'STANDARD', 'TALL'
+  const [heightMode, setHeightMode] = useState('TALL'); // 'TALL' (GENİŞ) default per specification
 
   const detailedAttacks = attacks && attacks.length >= 4 ? attacks : [
     {
@@ -177,7 +177,7 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
             ))}
           </div>
 
-          {['ALL', 'DEFCON-1', 'CRITICAL', 'TR'].map(sev => (
+          {['ALL', 'DEFCON-3', 'CRITICAL', 'TR'].map(sev => (
             <button
               key={sev}
               onClick={() => {
@@ -227,7 +227,7 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
 
       {/* Main Canvas + Trajectory Stream List */}
       <div className="p-3 flex-1 min-h-0 flex flex-col justify-between space-y-2 bg-[#03060a] overflow-hidden">
-        <div className="w-full h-[220px] sm:h-[250px] flex-1 min-h-[180px] bg-black/50 rounded border border-white/5 overflow-hidden">
+        <div className="w-full h-[220px] sm:h-[260px] flex-1 min-h-[190px] bg-black/50 rounded border border-white/5 overflow-hidden">
           <RetroThreatMap attacks={filteredAttacks} onSelectAttack={onSelectAttack} />
         </div>
 
@@ -235,10 +235,10 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
         <div className="w-full bg-black/85 border border-[var(--border-color)] rounded p-2.5 space-y-2 shrink-0">
           <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] font-bold border-b border-white/5 pb-1">
             <span>CANLI TAARRUZ VEKTÖRÜ & HEDEF SEKTÖR</span>
-            <span>HACİM (AZALAN) / PORT / SEVİYE</span>
+            <span>HACMİ (AZALAN) / PORT / SEVİYE</span>
           </div>
 
-          <div className="divide-y divide-white/5 max-h-[140px] overflow-y-auto space-y-1">
+          <div className="divide-y divide-white/5 max-h-[145px] overflow-y-auto space-y-1.5">
             {sortedForDisplay.map((atk, idx) => (
               <div
                 key={atk.id || idx}
@@ -246,26 +246,28 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
                   playKeyClick();
                   onSelectAttack && onSelectAttack(atk);
                 }}
-                className="py-1.5 flex items-center justify-between gap-2 hover:bg-white/5 cursor-pointer text-[11px] group transition-colors rounded px-1"
+                className="py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 hover:bg-white/5 cursor-pointer text-[11px] group transition-colors rounded px-1.5"
               >
-                <div className="flex items-center gap-2 truncate">
-                  {atk.isSimulated && (
-                    <span className="text-[9px] px-1 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800 font-bold shrink-0 animate-pulse">
-                      TEST SİMÜLASYONU
+                <div className="flex flex-col truncate">
+                  <div className="flex items-center gap-1.5 truncate">
+                    {atk.isSimulated && (
+                      <span className="text-[9px] px-1 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-800 font-bold shrink-0 animate-pulse">
+                        TEST SİMÜLASYONU
+                      </span>
+                    )}
+                    <span className="text-gray-200 font-bold truncate">
+                      {atk.originFlag} {atk.originCountry} ➔ {atk.targetFlag} {atk.targetCountry}
                     </span>
-                  )}
-                  <span className="text-gray-200 font-bold truncate">
-                    {atk.originFlag} {atk.originCountry} ➔ {atk.targetFlag} {atk.targetCountry}
-                  </span>
-                  <span className="text-[10px] text-cyan-400 hidden sm:inline truncate">
-                    [{atk.targetSector}]
-                  </span>
-                  <span className="text-[10px] text-gray-500 hidden md:inline truncate">
+                    <span className="text-[10px] text-cyan-400 hidden sm:inline truncate">
+                      [{atk.targetSector}]
+                    </span>
+                  </div>
+                  <span className="text-[9px] text-gray-500 font-mono truncate pl-1">
                     ({atk.vector})
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                   <span className="text-yellow-300 font-bold text-xs">{atk.peakBandwidth}</span>
                   <span className="text-[10px] text-gray-400 hidden sm:inline">{atk.port || 'TCP/UDP'}</span>
                   <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold ${
@@ -275,7 +277,7 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
                         ? 'bg-orange-950 text-orange-400 border border-orange-800'
                         : 'bg-yellow-950 text-yellow-400 border border-yellow-800'
                   }`}>
-                    {atk.severityLabel || (atk.severity === 'CRITICAL_VOLUMETRIC' ? 'KRİTİK HACİM' : atk.severity)}
+                    {atk.severityLabel || (atk.severity === 'CRITICAL_VOLUMETRIC' ? 'DEFCON-1' : atk.severity)}
                   </span>
                 </div>
               </div>

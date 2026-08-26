@@ -13,7 +13,7 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
 
   const [liveTick, setLiveTick] = useState(0);
   const [selectedRegion, setSelectedRegion] = useState('ALL');
-  const [heightMode, setHeightMode] = useState('FIT'); // 'FIT', 'COMPACT', 'STANDARD', 'TALL'
+  const [heightMode, setHeightMode] = useState('TALL'); // 'TALL' (GENİŞ) default per specification
   const [selectedCityId, setSelectedCityId] = useState('IST');
 
   // Continuous Real-Time Telemetry Loop (every 1.5s live pulse)
