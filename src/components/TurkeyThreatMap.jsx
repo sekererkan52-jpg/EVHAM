@@ -347,6 +347,24 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
             {filteredCityNodes.map(c => {
               const isSelected = selectedCityId === c.id;
               const isMega = c.id === 'IST' || c.id === 'ANK' || c.id === 'IZM';
+
+              // Smart offset for label collision avoidance
+              let labelDx = 0;
+              let labelDy = -12;
+              let anchor = "middle";
+
+              if (c.id === 'IST') { labelDx = -8; labelDy = -13; }
+              else if (c.id === 'BUR') { labelDx = 8; labelDy = 14; }
+              else if (c.id === 'ESK') { labelDx = -14; labelDy = 0; anchor = "end"; }
+              else if (c.id === 'IZM') { labelDx = -12; labelDy = 3; anchor = "end"; }
+              else if (c.id === 'DEN') { labelDx = -10; labelDy = 12; }
+              else if (c.id === 'ANT') { labelDx = 0; labelDy = 16; }
+              else if (c.id === 'ADA') { labelDx = 14; labelDy = 12; }
+              else if (c.id === 'GAZ') { labelDx = -12; labelDy = 14; }
+              else if (c.id === 'DIY') { labelDx = 14; labelDy = 2; anchor = "start"; }
+              else if (c.id === 'SAM') { labelDx = 0; labelDy = -13; }
+              else if (c.id === 'TRB') { labelDx = 0; labelDy = -13; }
+
               return (
                 <g 
                   key={c.id}
@@ -381,11 +399,11 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
                     className="group-hover:scale-125 transition-transform"
                   />
 
-                  {/* City Name Label */}
+                  {/* Collision-Free City Name Label */}
                   <text
-                    x={c.x}
-                    y={c.y - 11}
-                    textAnchor="middle"
+                    x={c.x + labelDx}
+                    y={c.y + labelDy}
+                    textAnchor={anchor}
                     fontSize={isSelected ? "11.5" : isMega ? "10.5" : "9.5"}
                     fill={isSelected ? '#ffccd5' : '#c8e1ff'}
                     fontFamily="monospace"
@@ -401,53 +419,54 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
         </div>
 
         {/* Selected City Deep Telemetry Inspector HUD */}
-        <div className="w-full bg-black/85 border border-[var(--border-color)] p-2.5 rounded space-y-2 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-1.5">
+        <div className="w-full bg-black/85 border border-[var(--border-color)] p-3 rounded space-y-2.5 shrink-0 font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2">
             <div className="flex items-center gap-2">
               <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-[var(--primary-color)]" />
                 <span>{currentCity.name}</span>
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
-                ● {currentCity.status}
+              <span className="text-[10px] px-2 py-0.5 rounded font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-700 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>● {currentCity.status} [GÜVENLİ]</span>
               </span>
               <span className="text-[10px] text-gray-400">({currentCity.region} Bölgesi)</span>
             </div>
 
-            {/* Quick KPIs */}
-            <div className="flex flex-wrap items-center gap-3.5 text-xs font-mono">
+            {/* Quick KPIs with Tabular Nums */}
+            <div className="flex flex-wrap items-center gap-4 text-xs">
               <div>
                 <span className="text-[var(--text-muted)] text-[9px] block">ORTALAMA PİNG:</span>
-                <strong className="text-cyan-300 font-bold">{currentCity.latency}</strong>
+                <strong className="text-cyan-300 font-bold tabular-nums text-xs sm:text-sm">{currentCity.latency}</strong>
               </div>
               <div>
-                <span className="text-[var(--text-muted)] text-[9px] block">JITTER / PAKET KAYBI:</span>
-                <strong className="text-emerald-300 font-bold">{currentCity.jitter} // {currentCity.packetLoss}</strong>
+                <span className="text-[var(--text-muted)] text-[9px] block">JİTTER / PAKET KAYBI:</span>
+                <strong className="text-emerald-300 font-bold tabular-nums text-xs">{currentCity.jitter} // {currentCity.packetLoss}</strong>
               </div>
               <div>
                 <span className="text-[var(--text-muted)] text-[9px] block">ANLIK TRAFİK / HIZ:</span>
-                <strong className="text-yellow-300 font-bold">{currentCity.traffic} ({currentCity.packetRate})</strong>
+                <strong className="text-yellow-300 font-bold tabular-nums text-xs">{currentCity.traffic} ({currentCity.packetRate})</strong>
               </div>
               <div>
                 <span className="text-[var(--text-muted)] text-[9px] block">USOM TEHDİT PUANI:</span>
-                <strong className={`font-bold ${currentCity.threatScore > 15 ? 'text-orange-400' : 'text-emerald-400'}`}>
+                <strong className={`font-bold tabular-nums text-xs ${currentCity.threatScore > 15 ? 'text-orange-400' : 'text-emerald-400'}`}>
                   {currentCity.threatScore} / 100
                 </strong>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] sm:text-[11px] text-[var(--text-muted)]">
-            <div>
-              <span className="block text-gray-400 font-bold text-[9px]">BAĞLI OMURGA & İSS:</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-[var(--text-muted)]">
+            <div className="bg-black/40 p-2 rounded border border-white/5">
+              <span className="block text-gray-400 font-bold text-[9px] mb-0.5">BAĞLI OMURGA & İSS:</span>
               <span className="text-gray-200 truncate block">{currentCity.isp}</span>
             </div>
-            <div>
-              <span className="block text-gray-400 font-bold text-[9px]">VERİ MERKEZLERİ & AKTİF POP:</span>
+            <div className="bg-black/40 p-2 rounded border border-white/5">
+              <span className="block text-gray-400 font-bold text-[9px] mb-0.5">VERİ MERKEZLERİ & AKTİF POP:</span>
               <span className="text-gray-200 truncate block">{currentCity.nodes}</span>
             </div>
-            <div>
-              <span className="block text-gray-400 font-bold text-[9px]">DENİZALTI & TRANSİT KORİDOR:</span>
+            <div className="bg-black/40 p-2 rounded border border-white/5">
+              <span className="block text-gray-400 font-bold text-[9px] mb-0.5">DENİZALTI & TRANSİT KORİDOR:</span>
               <span className="text-cyan-300 truncate block">{currentCity.submarine}</span>
             </div>
           </div>

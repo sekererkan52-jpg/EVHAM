@@ -318,18 +318,17 @@ export default function Header({
             <Terminal className="w-3.5 h-3.5" />
             <span>CLI</span>
           </button>
-
-          {/* SITREP Report Download Button */}
+                     {/* SITREP Report Download Button */}
           <button
             onClick={() => {
               playKeyClick();
               onExportSitrep();
             }}
             title="Güncel İstihbarat Durum Raporunu İndir (SITREP)"
-            className="flex items-center gap-1 px-2 py-1 rounded border border-cyan-500/50 bg-cyan-950/30 hover:bg-cyan-900/50 text-cyan-300 text-xs font-mono transition-all"
+            className="flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded border border-cyan-500/40 bg-cyan-950/20 hover:bg-cyan-900/40 text-cyan-300 text-xs font-mono transition-all"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>SITREP</span>
+            <span>SİTREP</span>
           </button>
 
           {/* Webhook & Telegram Alerts Config */}
@@ -339,34 +338,38 @@ export default function Header({
               onOpenWebhookModal();
             }}
             title="Telegram & Discord Canlı Alarm Entegrasyonu"
-            className="flex items-center gap-1 px-2 py-1 rounded border border-purple-500/50 bg-purple-950/30 hover:bg-purple-900/50 text-purple-300 text-xs font-mono transition-all"
+            className="flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded border border-purple-500/40 bg-purple-950/20 hover:bg-purple-900/40 text-purple-300 text-xs font-mono transition-all"
           >
             <Bell className="w-3.5 h-3.5" />
             <span className="hidden lg:inline">WEBHOOK</span>
           </button>
 
-          {/* Test Threat Simulator Button */}
+          {/* Test Threat Simulator Button with Confirmation Protection */}
           <button
             onClick={() => {
               playKeyClick();
-              onSimulateThreat();
+              if (window.confirm('⚠️ SİBER TAARRUZ SİMÜLASYONU:\n\n1.42 Tbps tepe hacimli test taarruzu tetiklenecek ve tüm terminal alarmları test edilecek. Onaylıyor musunuz?')) {
+                onSimulateThreat();
+              }
             }}
-            title="Test DEFCON-1 Siber Tehdit Simülasyonu Fırlat"
-            className="flex items-center gap-1 px-2 py-1 rounded border border-red-500/40 bg-red-950/30 hover:bg-red-900/50 text-red-400 text-xs font-mono transition-all"
+            title="Kritik Alarm ve Scrubber Testi Simülasyonunu Tetikle (Onay Korumalı)"
+            className="flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded border border-red-500/60 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-xs font-mono font-bold transition-all shadow-[0_0_8px_rgba(255,42,85,0.25)]"
           >
-            <Zap className="w-3.5 h-3.5 text-red-400" />
-            <span className="hidden lg:inline">TEST</span>
+            <Zap className="w-3.5 h-3.5 text-red-400 animate-pulse" />
+            <span>TEST</span>
           </button>
 
-          {/* Refresh Button */}
+          {/* Manual Refresh Action */}
           <button
             onClick={() => {
               playKeyClick();
               onRefresh();
             }}
             disabled={isRefreshing}
-            className="flex items-center gap-1 px-2 py-1 rounded border border-[var(--border-color)] bg-[var(--primary-bg)] hover:border-[var(--primary-color)] text-xs text-[var(--text-main)] transition-all"
-            title="Tüm Kaynakları Yenile"
+            title="Tüm Telemetri ve Siber İstihbarat Kaynaklarını Yenile"
+            className={`min-h-[36px] min-w-[36px] p-1.5 rounded border border-[var(--border-color)] bg-[var(--primary-bg)] hover:border-[var(--primary-color)] text-xs font-mono transition-all flex items-center justify-center ${
+              isRefreshing ? 'border-[var(--primary-color)] text-[var(--primary-color)]' : 'text-gray-300 hover:text-white'
+            }`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[var(--primary-color)]' : ''}`} />
           </button>
