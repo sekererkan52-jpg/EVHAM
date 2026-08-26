@@ -312,6 +312,7 @@ export function buildIncidentsFromTelemetry(data) {
       }
     ];
 
+    const confidenceScore = isTr ? 95 : 88;
     const rawTitleStr = (leak.turkishTitle || leak.title || '').replace(/^🇹🇷\s*/, '').replace(/^TR\s+/i, '').trim();
 
     incidents.push({
