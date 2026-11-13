@@ -130,8 +130,8 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
   const activeHeight = React.useMemo(() => {
     switch (heightMode) {
       case 'COMPACT': return 'h-[460px]';
-      case 'STANDARD': return 'h-[620px]';
-      case 'TALL': return 'h-[800px]';
+      case 'STANDARD': return 'h-[600px]';
+      case 'TALL': return 'min-h-[480px] h-[580px] md:h-[750px]';
       default: return defaultHeightClass;
     }
   }, [heightMode, defaultHeightClass]);
@@ -144,8 +144,8 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
           <Globe className="w-4 h-4 text-cyan-400 shrink-0 animate-pulse" />
           <h3 className="text-xs sm:text-sm font-bold tracking-wider text-[var(--primary-color)] flex items-center gap-1.5 truncate">
             <span>KÜRESEL VEKTÖREL SİBER TAARRUZ RADARI</span>
-            <span className="text-[9px] px-1.5 py-0.2 bg-red-950/70 border border-red-800 text-red-400 rounded shrink-0">
-              DEFCON 1
+            <span className="text-[9px] px-1.5 py-0.2 bg-cyan-950/70 border border-cyan-800 text-cyan-300 rounded shrink-0">
+              VEKTÖREL RADAR
             </span>
           </h3>
         </div>

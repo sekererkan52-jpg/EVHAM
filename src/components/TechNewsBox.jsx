@@ -221,6 +221,16 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
                         <span>🚨</span> SIZINTI / İHBAR
                       </span>
                     )}
+                    {item.isDemo && (
+                      <span className="text-[9px] px-1.5 py-0.2 rounded border border-amber-600 bg-amber-950/80 text-amber-200 font-bold flex items-center gap-1 shrink-0">
+                        <span>⚠</span> DEMO
+                      </span>
+                    )}
+                    {item.linkIsHomepage && (
+                      <span className="text-[9px] px-1.5 py-0.2 rounded border border-gray-700 bg-gray-900/80 text-gray-400 font-bold shrink-0" title="Doğrudan makale bağlantısı değil, kurum ana sayfasıdır">
+                        ANA SAYFA
+                      </span>
+                    )}
                     <span className="text-[10px] text-[var(--text-muted)] font-mono truncate">
                       {new Date(item.pubDate).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} • {new Date(item.pubDate).toLocaleDateString('tr-TR')}
                     </span>

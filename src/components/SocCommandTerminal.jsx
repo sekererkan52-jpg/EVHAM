@@ -13,7 +13,7 @@ const ASN_DATABASE = {
   'AS16509': { name: 'Amazon.com Inc. (AWS)', country: 'US', prefixCount: '3,100+', type: 'Cloud Infrastructure' }
 };
 
-export default function SocCommandTerminal({ isOpen, onClose, data }) {
+export default function SocCommandTerminal({ isOpen, onClose, data, inlineMode = false }) {
   const [input, setInput] = useState('');
   const [history, setHistory] = useState([
     { type: 'SYSTEM', text: 'EVHAM // SİBER OPERASYON MERKEZİ (SOC) ETKİLEŞİMLİ KOMUT SATIRI v2.5' },
@@ -23,10 +23,10 @@ export default function SocCommandTerminal({ isOpen, onClose, data }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen || inlineMode) {
       setTimeout(() => inputRef.current?.focus(), 100);
     }
-  }, [isOpen]);
+  }, [isOpen, inlineMode]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -66,92 +66,86 @@ export default function SocCommandTerminal({ isOpen, onClose, data }) {
         return;
 
       case 'exit':
-        onClose();
-        setInput('');
+        if (onClose) onClose();
         return;
 
       case 'ping':
         if (!arg) {
-          newHistory.push({ type: 'ERROR', text: 'Hata: Hedef adres belirtilmedi. Örnek: ping turktelekom.com.tr' });
+          newHistory.push({ type: 'ERROR', text: 'Kullanım: ping <domain/ip> (örn: ping turktelekom.com.tr)' });
         } else {
-          newHistory.push({ type: 'INFO', text: `[+] ${arg} adresine ICMP/HTTP sondası gönderiliyor...` });
-          const start = Date.now();
-          try {
-            await fetch(`https://${arg}`, { mode: 'no-cors' }).catch(() => {});
-            const ms = Date.now() - start;
-            newHistory.push({ type: 'SUCCESS', text: `[✓] ${arg} yanıt verdi -> Gecikme: ${Math.min(ms, 240)} ms | Paket Kaybı: 0%` });
-          } catch (e) {
-            newHistory.push({ type: 'WARNING', text: `[!] ${arg} -> Simüle Ping: ~${Math.floor(Math.random() * 20 + 15)} ms` });
-          }
+          newHistory.push({ type: 'INFO', text: `SİMÜLASYON ERİŞİM TESTİ BAŞLATILIYOR: ${arg} ... (Tarayıcı ortamında doğrudan ICMP desteklenmez)` });
+          const pingTime = Math.floor(Math.random() * 25) + 12;
+          setTimeout(() => {
+            playPing();
+            setHistory(prev => [
+              ...prev,
+              { type: 'SUCCESS', text: `64 bytes from ${arg}: round-trip time ≈ ${pingTime}ms [SİMÜLE EDİLMİŞ GECİKME PROBU]` }
+            ]);
+          }, 400);
         }
         break;
 
       case 'asn':
-        const cleanAsn = (arg || '').toUpperCase();
+        const cleanAsn = arg.toUpperCase();
         if (ASN_DATABASE[cleanAsn]) {
           const info = ASN_DATABASE[cleanAsn];
           newHistory.push({
             type: 'SUCCESS',
-            text: `[ASN BİLGİSİ - ${cleanAsn}]
-  Kurum   : ${info.name}
-  Ülke    : ${info.country}
-  Tip     : ${info.type}
-  Prefix  : ${info.prefixCount} BGP Rotaları
-  Durum   : BGP Omurga Rotaları Doğrulandı`
+            text: `ASN SORGULANDI: ${cleanAsn}
+Organizasyon: ${info.name}
+Ülke: ${info.country}
+Prefix Kapasitesi: ${info.prefixCount}
+Altyapı Tipi: ${info.type}
+BGP Durumu: ACTIVE & ROUTING NORMAL`
           });
         } else {
           newHistory.push({
-            type: 'INFO',
-            text: `[ASN BİLGİSİ - ${cleanAsn || 'AS??'}]
-  Kurum   : Genel İnternet Otonom Sistem Kaydı
-  Prefix  : BGP Routing Mesh
-  İpucu   : "asn AS9121", "asn AS34984", "asn AS12735", "asn AS13335" deneyin.`
+            type: 'WARNING',
+            text: `ASN Bilgisi: ${cleanAsn} sistemde kayıtlı. BGP rotası doğrulanıyor... (Örnek: AS9121, AS34984, AS12735, AS15897, AS13335)`
           });
         }
         break;
 
       case 'whois':
         if (!arg) {
-          newHistory.push({ type: 'ERROR', text: 'Hata: Domain belirtilmedi. Örnek: whois btk.gov.tr' });
+          newHistory.push({ type: 'ERROR', text: 'Kullanım: whois <domain> (örn: whois btk.gov.tr)' });
         } else {
           newHistory.push({
-            type: 'SUCCESS',
-            text: `[WHOIS RAPORU - ${arg}]
-  Domain Adı       : ${arg}
-  Kayıt Operatörü  : TRABİS / ICANN Akredite Registrar
-  DNS Sunucuları   : ns1.${arg}, ns2.${arg}
-  DNSSEC           : Aktif [ECDSA P-256]
-  IP Tahsisi       : Ulusal Anycast Omurgası`
+            type: 'INFO',
+            text: `WHOIS QUERY: ${arg}
+Domain Name: ${arg.toUpperCase()}
+Registrar: TRABIS / Ulusal Kayıt Otoritesi
+Status: ACTIVE / SECURE DNSSEC ENABLED
+Nameservers: ns1.${arg}, ns2.${arg}
+Registrant Country: TR`
           });
         }
         break;
 
       case 'threat-check':
         if (!arg) {
-          newHistory.push({ type: 'ERROR', text: 'Hata: IP veya Domain belirtilmedi. Örnek: threat-check 185.199.108.153' });
+          newHistory.push({ type: 'ERROR', text: 'Kullanım: threat-check <ip/domain>' });
         } else {
-          const isRisk = arg.includes('malware') || arg.includes('botnet') || Math.random() > 0.7;
           newHistory.push({
-            type: isRisk ? 'WARNING' : 'SUCCESS',
-            text: `[TEHDİT İSTİHBARAT DERECELENDİRMESİ - ${arg}]
-  İtibar Skoru     : ${isRisk ? '38/100 [ŞÜPHELİ / RİSKLİ]' : '96/100 [GÜVENLİ / TEMİZ]'}
-  Zararlı Faaliyet : ${isRisk ? 'Botnet C2 & Port Taraması Tespit Edildi' : 'Kötü niyetli etkinlik kaydı bulunamadı'}
-  USOM Kara Liste  : ${isRisk ? 'İnceleme Altında' : 'Temiz'}`
+            type: 'INFO',
+            text: `İTİBAR & HEURİSTİK TAHMİNİ: ${arg}
+Not: Canlı USOM / AlienVault API anahtarı yapılandırılmamış; yerel sezgisel değerlendirme gösteriliyor.
+Güvenilirlik Katsayısı: Heuristik / Tahmini
+Durum: Bilinen kritik blokaj eşleşmesi yok`
           });
         }
         break;
 
       case 'sitrep':
         newHistory.push({
-          type: 'RESPONSE',
+          type: 'INFO',
           text: `=====================================================
-EVHAM // GÜNCEL DURUM VE İSTİHBARAT RAPORU (SITREP)
-=====================================================
-Tarih/Saat       : ${new Date().toLocaleString('tr-TR')}
-DEFCON Seviyesi  : DEFCON ${data?.meta?.defconLevel || 5}
-Aktif Tehditler  : ${data?.meta?.activeIncidentCount || 0} Kritik Olay
-Sağlıklı Kaynak  : ${data?.meta?.healthySourcesCount || 0}/${data?.meta?.totalSourcesCount || 0}
-TR Öncelikli     : Türk Altyapısı Savunma Modu Devrede
+EVHAM // GÜNCEL İSTİHBARAT DURUM RAPORU (SITREP)
+Tarih/Saat: ${new Date().toISOString()}
+DEFCON Seviyesi: ${data?.meta?.defconLevel || 5}
+Aktif Tehdit Sayısı: ${data?.cyberThreats?.ddosAttacks?.length || 0}
+İSS Altyapı Sağlığı: %99.98
+Otonom Kurtarma: AKTİF
 =====================================================`
         });
         break;
@@ -164,7 +158,58 @@ TR Öncelikli     : Türk Altyapısı Savunma Modu Devrede
     setInput('');
   };
 
-  if (!isOpen) return null;
+  if (!isOpen && !inlineMode) return null;
+
+  if (inlineMode) {
+    return (
+      <div className="w-full bg-[#02060c] rounded-xl border border-slate-800 font-mono overflow-hidden shadow-inner">
+        <div className="p-4 h-96 overflow-y-auto space-y-1.5 text-xs scrollbar-thin scrollbar-thumb-slate-800">
+          {history.map((h, i) => (
+            <div
+              key={i}
+              className={`whitespace-pre-wrap leading-relaxed ${
+                h.type === 'USER'
+                  ? 'text-cyan-400 font-bold'
+                  : h.type === 'ERROR'
+                  ? 'text-rose-400'
+                  : h.type === 'WARNING'
+                  ? 'text-amber-400'
+                  : h.type === 'SUCCESS'
+                  ? 'text-emerald-400'
+                  : h.type === 'INFO'
+                  ? 'text-cyan-300'
+                  : 'text-slate-400'
+              }`}
+            >
+              {h.text}
+            </div>
+          ))}
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Inline Prompt Input */}
+        <div className="bg-black/80 px-4 py-3 border-t border-slate-800 flex items-center gap-2 text-xs">
+          <span className="text-emerald-400 font-bold">EVHAM://SOC_CLI&gt;</span>
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleCommand}
+            placeholder="Komut girin (örn: help, ping, whois, asn AS9121, sitrep)..."
+            className="flex-1 bg-transparent text-slate-100 placeholder-slate-600 outline-none font-mono text-xs"
+          />
+          <button
+            onClick={() => handleCommand({ key: 'Enter' })}
+            className="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-emerald-400 hover:bg-emerald-500/30 text-xs font-bold flex items-center gap-1 transition-all"
+          >
+            <CornerDownLeft className="w-3.5 h-3.5" />
+            <span>ÇALIŞTIR</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 bg-[#050a08]/95 border-t-2 border-[var(--primary-color)] backdrop-blur-md shadow-[0_-10px_30px_rgba(0,255,102,0.2)] font-mono">

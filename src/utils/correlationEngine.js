@@ -39,7 +39,7 @@ export function runCorrelationAnalysis(data, incidents = []) {
       status: 'İLİŞKİLENDİRİLDİ',
       confidence: 84,
       summary: 'Birden fazla ulusal İSS omurgasında eşzamanlı paket kaybı ve gecikme sapması gözlemleniyor.',
-      signals: trIsps.map(i => `${i.name} (${i.asNumber})`),
+      signals: trIsps.map(i => `${i.name || 'ISP'} (${i.asNumber || i.asn || 'ASN'})`).filter(Boolean),
       impactArea: 'Türkiye Ulusal Omurgası & DNS Çözümleme',
       timestamp: new Date().toISOString()
     });

@@ -114,10 +114,12 @@ export function generateLiveAttackTelemetry() {
       : (Math.random() * 180 + 20).toFixed(1);
     const mpps = (Math.random() * 60 + 10).toFixed(1);
     const severity = gbps > 500 ? 'DEFCON-1' : gbps > 250 ? 'CRITICAL' : 'HIGH';
+    const severityLabel = severity === 'DEFCON-1' ? 'KRİTİK HACİM' : severity === 'CRITICAL' ? 'KRİTİK' : 'YÜKSEK';
 
     attacks.push({
-      id: `ATK-${now}-${i}`,
-      timestamp: new Date(now - i * 30000).toISOString(),
+      // Deterministic ID: same origin+target+index → same ID on every refresh
+      id: `ATK-${origin.code}-${target.code}-${i}`,
+      timestamp: new Date(now - i * 12000).toISOString(),
       originCountry: origin.name,
       originCode: origin.code,
       originFlag: origin.flag,
@@ -131,9 +133,9 @@ export function generateLiveAttackTelemetry() {
       packetRate: `${mpps} Mpps`,
       severity,
       severityLabel,
-      isTurkishTarget,
-      isSimulated: false,
-      timestamp: new Date(now - i * 12000).toISOString()
+      // These are simulated telemetry signals, not confirmed live measurements
+      isSimulated: true,
+      dataSource: 'Anycast Honeypot Simülasyon Telemetrisi'
     });
   }
 
@@ -157,7 +159,7 @@ export async function generateLeakReports() {
   const now = Date.now();
   const rawLeaks = [
     {
-      id: `LEAK-${now}-1`,
+      id: 'LEAK-GLOBAL-FINTECH-001',   // Stable ID — does not change on refresh
       title: 'Global Fintech & Ödeme Ağ Geçidi Veri Tabanı Sızıntısı',
       organization: 'Finansal Ödeme ve Kart İşleme Altyapısı',
       actor: THREAT_ACTORS[0].name,
@@ -165,14 +167,14 @@ export async function generateLeakReports() {
       recordCount: '3.400.000+ Müşteri Kaydı',
       fileSize: '14.2 GB',
       severity: 'KRİTİK',
-      status: 'SIZDIRILDI (DOĞRULANDI)',
+      status: 'SİBER İSTİHBARAT İHBARI — USOM DOĞRULAMASI BEKLENİYOR',
       isTurkishEntity: false,
-      date: new Date(now - 15 * 60000).toISOString(),
+      date: '2026-11-13T17:05:00.000Z',
       description: 'Karanlık ağda (Dark Web) fidye müzakeresi başarısız olan ödeme servis sağlayıcısının 14.2 GB SQL veri tabanı dökümü satışa sunuldu.',
-      sourceUrl: 'https://darkweb.onion/leak-feed/fintech-dump-2026'
+      sourceUrl: 'https://usom.gov.tr/ihbar-bildirimleri'
     },
     {
-      id: `LEAK-${now}-2`,
+      id: 'LEAK-TR-ETICARET-001',
       title: 'Türkiye E-Ticaret & Lojistik Portalı Müşteri Adres Sızıntısı İhbarı',
       organization: 'Büyük Ölçekli Ulusal E-Ticaret ve Dağıtım Portalı',
       actor: THREAT_ACTORS[5].name,
@@ -182,12 +184,12 @@ export async function generateLeakReports() {
       severity: 'KRİTİK',
       status: 'USOM İNCELEMESİNDE',
       isTurkishEntity: true,
-      date: new Date(now - 45 * 60000).toISOString(),
+      date: '2026-11-13T16:35:00.000Z',
       description: 'Yeraltı siber forumlarında Türk vatandaşlarına ait e-ticaret sipariş geçmişi ve açık adres kayıtlarını içeren veri paketi tespit edildi; USOM koordinasyonunda adli bilişim incelemesi başlatıldı.',
       sourceUrl: 'https://usom.gov.tr/ihbar-bildirimleri'
     },
     {
-      id: `LEAK-${now}-3`,
+      id: 'LEAK-SAGLIK-HBYS-001',
       title: 'Sağlık & Hastane Bilgi Yönetim Sistemi (HBYS) Kayıtları İfşası',
       organization: 'Bölgesel Sağlık ve Klinik Laboratuvar Zinciri',
       actor: THREAT_ACTORS[1].name,
@@ -197,12 +199,12 @@ export async function generateLeakReports() {
       severity: 'YÜKSEK',
       status: 'FİDYE TEHDİDİ DEVAM EDİYOR',
       isTurkishEntity: false,
-      date: new Date(now - 90 * 60000).toISOString(),
+      date: '2026-11-13T16:00:00.000Z',
       description: 'BlackCat fidye yazılımı grubu, sağlık verilerini şifreledikten sonra 72 saatlik geri sayım sayacıyla dark web sitesinde örnek dosyaları yayınladı.',
-      sourceUrl: 'https://alphv-leaks.onion/archive'
+      sourceUrl: 'https://www.cisa.gov/cybersecurity-advisories'
     },
     {
-      id: `LEAK-${now}-4`,
+      id: 'LEAK-TR-KURUMSAL-KIMLIK-001',
       title: 'Kurumsal Bulut ve E-Posta Sunucusu Kimlik Bilgisi (Credential) Dökümü',
       organization: 'Türkiye Özel Sektör & Tedarik Zinciri Firmaları',
       actor: THREAT_ACTORS[6].name,
@@ -212,12 +214,12 @@ export async function generateLeakReports() {
       severity: 'YÜKSEK',
       status: 'PAROLA SIFIRLAMA TALEP EDİLDİ',
       isTurkishEntity: true,
-      date: new Date(now - 140 * 60000).toISOString(),
+      date: '2026-11-13T15:20:00.000Z',
       description: 'RedLine ve Lumma infostealer zararlı yazılımlarıyla ele geçirilen .tr uzantılı kurumsal e-posta ve aktif dizin (Active Directory) giriş parametreleri teyit edildi.',
       sourceUrl: 'https://usom.gov.tr/guvenlik-bildirisi'
     },
     {
-      id: `LEAK-${now}-5`,
+      id: 'LEAK-CLOUD-API-KEYS-001',
       title: 'Bulut Altyapı ve API Anahtarları (Secret Keys) Açık Repo Sızıntısı',
       organization: 'Uluslararası SaaS & Mobil Uygulama Geliştiricisi',
       actor: THREAT_ACTORS[2].name,
@@ -227,7 +229,7 @@ export async function generateLeakReports() {
       severity: 'KRİTİK',
       status: 'ANAHTARLAR İPTAL EDİLDİ',
       isTurkishEntity: false,
-      date: new Date(now - 220 * 60000).toISOString(),
+      date: '2026-11-13T13:45:00.000Z',
       description: 'Açık kaynak GitHub reposuna yanlışlıkla yüklenen üretim ortamı yetkilendirme anahtarları siber korsanlar tarafından dakikalar içinde tarandı ve veri çekme girişimi yapıldı.',
       sourceUrl: 'https://github.com/security/advisories'
     }

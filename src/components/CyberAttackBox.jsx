@@ -47,6 +47,7 @@ export default function CyberAttackBox({ attacks = [], onSelectAttack, heightCla
 
   const getSeverityBadge = (severity) => {
     switch (severity) {
+      case 'CRITICAL_VOLUMETRIC':
       case 'DEFCON-1':
         return 'bg-red-600/30 text-red-400 border-red-500/80 animate-pulse';
       case 'CRITICAL':
@@ -135,8 +136,10 @@ export default function CyberAttackBox({ attacks = [], onSelectAttack, heightCla
         <div className="flex items-center gap-2 text-[10px] truncate">
           <div className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0" />
-            <span className="text-[var(--text-muted)]">Aktif:</span>
-            <span className="font-bold text-red-400">{attacks.filter(a => a.status === 'ACTIVE_ONGOING').length}</span>
+            <span className="text-[var(--text-muted)]">Akış:</span>
+            <span className="font-bold text-red-400">
+              {attacks.filter(a => a.status === 'ACTIVE_ONGOING').length || attacks.length} Kayıt
+            </span>
           </div>
           <span className="text-[var(--text-muted)]">|</span>
           <div className="flex items-center gap-1 truncate">

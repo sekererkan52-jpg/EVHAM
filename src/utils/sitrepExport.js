@@ -54,10 +54,19 @@ ${cloud.map(c => `• ${c.name.padEnd(32, ' ')} : [${c.status.padEnd(12, ' ')}] 
 -------------------------------------------------------------------------------
 ${cves.slice(0, 5).map(c => `• [${c.id}] CVSS ${c.score} - ${c.title}\n  Açıklama: ${c.description}`).join('\n\n')}
 
--------------------------------------------------------------------------------
+===============================================================================
 5. 📰 SON DAKİKA SİBER İSTİHBARAT AKIŞI
 -------------------------------------------------------------------------------
-${news.map((n, i) => `[${i + 1}] ${n.title} (${n.source}) - ${new Date(n.pubDate).toLocaleTimeString('tr-TR')}`).join('\n')}
+${news.map((n, i) => `[${i + 1}] ${n.title} (${n.source}) - ${new Date(n.pubDate).toLocaleTimeString('tr-TR')}${n.isDemo ? ' [DEMO VERİ]' : ''}`).join('\n')}
+
+-------------------------------------------------------------------------------
+6. ⚠ VERİ KÖKENİ VE DOĞRULUK BEYANI (PROVENANCE & INTEGRITY)
+-------------------------------------------------------------------------------
+• Telemetri Durumu: ${data?.meta?.isInitialSeed ? 'BAŞLANGIÇ SEED / DEMO MODU' : 'CANLI VERİ AKIŞI'}
+• Simülasyon Kapsamı: Honeypot ve taarruz telemetrisi Anycast radar simülasyonudur.
+• CVE Veri Sağlayıcı: NIST NVD 2.0 REST API / CISA KEV
+• İSS Telemetrisi: BGP otonom sistem ve RIPE Atlas probe gecikme simülasyonu.
+• Bu rapor otomatik olarak üretilmiştir; teyitsiz istihbarat ihbarları resmi bulgu niteliği taşımaz.
 
 ===============================================================================
                   EVHAM OMNI-INTEL PLATFORMU TARAFINDAN ÜRETİLDİ

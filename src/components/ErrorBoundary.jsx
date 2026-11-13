@@ -23,6 +23,12 @@ export class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      // If a custom fallback UI was provided by the parent, render it (panel-level isolation)
+      if (this.props.fallback) {
+        return this.props.fallback;
+      }
+
+      // Global crash screen (top-level boundary only)
       return (
         <div className="min-h-screen bg-[#05070a] text-green-400 font-mono flex items-center justify-center p-4">
           <div className="max-w-xl w-full border border-red-500/80 bg-black/90 p-6 rounded shadow-[0_0_30px_rgba(255,42,85,0.4)] space-y-4">

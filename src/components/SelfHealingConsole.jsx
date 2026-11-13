@@ -84,9 +84,9 @@ export default function SelfHealingConsole({
         <div className="flex items-center gap-2 truncate">
           <HeartPulse className="w-4 h-4 text-[var(--primary-color)] animate-pulse shrink-0" />
           <h2 className="text-xs sm:text-sm font-bold font-mono tracking-wider text-[var(--primary-color)] flex items-center gap-1.5 truncate">
-            <span>SELF-HEALING KONSOLU</span>
-            <span className="text-[9px] px-1.5 py-0.2 bg-emerald-950/70 border border-emerald-800 text-emerald-400 rounded shrink-0">
-              OTONOM
+            <span>KAYNAK DAYANIKLILIK KONSOLU</span>
+            <span className="text-[9px] px-1.5 py-0.2 bg-cyan-950/70 border border-cyan-800 text-cyan-400 rounded shrink-0" title="Yeniden Deneme, Gecikme Ölçümü ve Yedek Kaynak Yönlendirmesi">
+              RETRY & FAILOVER
             </span>
           </h2>
         </div>

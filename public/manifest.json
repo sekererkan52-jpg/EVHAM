@@ -1,0 +1,51 @@
+{
+  "name": "EVHAM // Siber Tehdit & İstihbarat Terminali",
+  "short_name": "EVHAM CTI",
+  "description": "Türkiye Ulusal Siber & Fiber Omurga Haritası ve Küresel Siber Saldırı Radar Terminali",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030712",
+  "theme_color": "#030712",
+  "lang": "tr",
+  "dir": "ltr",
+  "categories": ["security", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Taktik Haritalar",
+      "short_name": "Harita",
+      "description": "Türkiye ve Küresel Tehdit Haritalarını Görüntüle",
+      "url": "/?tab=MAPS",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Siber İstihbarat",
+      "short_name": "DDoS",
+      "description": "Canlı Siber Saldırı ve CVE Radarı",
+      "url": "/?tab=THREATS",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "SOC Terminali",
+      "short_name": "CLI",
+      "description": "Etkileşimli Siber Güvenlik Komut Satırı",
+      "url": "/?tab=TERMINAL",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    }
+  ]
+}

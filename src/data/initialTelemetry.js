@@ -1,16 +1,22 @@
 /**
  * EVHAM Instant Initial Telemetry Dataset
- * Guarantees that the dashboard is immediately populated with rich SOC intelligence on first load.
+ * Guarantees that the dashboard is immediately populated on first load.
+ *
+ * IMPORTANT: These are SEED/DEMO records used only until the first real API
+ * response arrives. All demo entries carry isDemo:true and/or isSimulated:true
+ * so that the UI can display appropriate "DEMO / SİMÜLASYON" badges.
+ * Timestamps are fixed UTC strings — they do NOT change on page reload.
  */
 
 export const INITIAL_TELEMETRY = {
   meta: {
     appName: 'EVHAM // Cyber & Outage Terminal',
     defconLevel: 3,
-    serverTime: new Date().toISOString(),
+    serverTime: '2026-11-13T17:10:00.000Z',
     activeIncidentCount: 4,
     healthySourcesCount: 14,
-    totalSourcesCount: 16
+    totalSourcesCount: 16,
+    isInitialSeed: true   // ← flag: real data has not yet been fetched
   },
   news: [
     {
@@ -18,70 +24,80 @@ export const INITIAL_TELEMETRY = {
       title: 'USOM ve BTK, Kritik Altyapılara Yönelik Çok Vektörlü DDoS Taarruzları İçin Alarm Verdi',
       turkishTitle: 'USOM ve BTK, Kritik Altyapılara Yönelik Çok Vektörlü DDoS Taarruzları İçin Alarm Verdi',
       link: 'https://usom.gov.tr',
-      pubDate: new Date(Date.now() - 12 * 60000).toISOString(),
+      linkIsHomepage: true,   // ← link only points to homepage, not a specific article
+      pubDate: '2026-11-13T17:08:00.000Z',
       source: 'USOM Ulusal Güvenlik Bülteni',
       sourceId: 'src_usom',
       snippet: 'Türk Telekom ve Turkcell omurgalarına yönlendirilen 1.4 Tbps tepe hacimli SYN/ACK flood saldırıları Anycast filtreleme katmanında karşılandı.',
       turkishSnippet: 'Türk Telekom ve Turkcell omurgalarına yönlendirilen 1.4 Tbps tepe hacimli SYN/ACK flood saldırıları Anycast filtreleme katmanında karşılandı.',
       tags: ['TR-PRIORITY', 'DDOS', 'INFRASTRUCTURE'],
       severity: 8,
-      isTurkishEntity: true
+      isTurkishEntity: true,
+      isDemo: true
     },
     {
       id: 'news-init-2',
       title: 'CISA Issues Emergency Directive on Active Zero-Day Exploitation in Enterprise VPN Gateways',
       turkishTitle: 'CISA, Kurumsal VPN Ağ Geçitlerinde Aktif Sıfır-Gün İstismarı İçin Acil Güvenlik Direktifi Yayınladı',
-      link: 'https://cisa.gov',
-      pubDate: new Date(Date.now() - 28 * 60000).toISOString(),
+      link: 'https://www.cisa.gov/cybersecurity-advisories',
+      linkIsHomepage: false,
+      pubDate: '2026-11-13T16:52:00.000Z',
       source: 'CISA Alerts',
       sourceId: 'src_cisa',
       snippet: 'Devlet destekli APT gruplarının yama uygulanmamış kurumsal güvenlik duvarlarını hedef alarak uzaktan kod çalıştırdığı teyit edildi.',
       turkishSnippet: 'Devlet destekli APT gruplarının yama uygulanmamış kurumsal güvenlik duvarlarını hedef alarak uzaktan kod çalıştırdığı teyit edildi.',
       tags: ['ZERO-DAY', 'EXPLOIT-ALERT'],
       severity: 9,
-      isTurkishEntity: false
+      isTurkishEntity: false,
+      isDemo: true
     },
     {
       id: 'news-init-3',
       title: 'Darknet Forumlarında 850.000 Kullanıcılı E-Ticaret Veri Tabanı Satış İlanı Tespiti',
       turkishTitle: 'Darknet Forumlarında 850.000 Kullanıcılı E-Ticaret Veri Tabanı Satış İlanı Tespiti',
       link: 'https://usom.gov.tr',
-      pubDate: new Date(Date.now() - 45 * 60000).toISOString(),
+      linkIsHomepage: true,
+      pubDate: '2026-11-13T16:35:00.000Z',
       source: 'Siber Tehdit İstihbaratı',
       sourceId: 'src_darknet',
       snippet: 'Türk vatandaşlarına ait sipariş kayıtları ve teslimat adreslerini içeren veri paketi USOM adli bilişim ekipleri tarafından incelemeye alındı.',
       turkishSnippet: 'Türk vatandaşlarına ait sipariş kayıtları ve teslimat adreslerini içeren veri paketi USOM adli bilişim ekipleri tarafından incelemeye alındı.',
       tags: ['TR-PRIORITY', 'DATA-BREACH', 'LEAK-REPORT'],
       severity: 8,
-      isTurkishEntity: true
+      isTurkishEntity: true,
+      isDemo: true
     },
     {
       id: 'news-init-4',
       title: 'Akira Ransomware Gang Hits Global Logistics and Industrial Supply Chains',
       turkishTitle: 'Akira Fidye Yazılımı Grubu Küresel Lojistik ve Tedarik Zincirini Hedef Aldı',
       link: 'https://thehackernews.com',
-      pubDate: new Date(Date.now() - 75 * 60000).toISOString(),
+      linkIsHomepage: true,
+      pubDate: '2026-11-13T16:05:00.000Z',
       source: 'The Hacker News',
       sourceId: 'src_thn',
       snippet: 'Çift şantaj taktiği kullanan fidye yazılımı grubu, şifreledikleri 600 GB kurumsal veriyi ifşa etme tehdidinde bulundu.',
       turkishSnippet: 'Çift şantaj taktiği kullanan fidye yazılımı grubu, şifreledikleri 600 GB kurumsal veriyi ifşa etme tehdidinde bulundu.',
       tags: ['RANSOMWARE', 'DATA-BREACH'],
       severity: 8,
-      isTurkishEntity: false
+      isTurkishEntity: false,
+      isDemo: true
     },
     {
       id: 'news-init-5',
       title: 'BleepingComputer: New Mirai Variant Weaponizes Critical Router Flaws for 800 Gbps DDoS',
       turkishTitle: 'BleepingComputer: Yeni Mirai Botnet Varyantı Yönlendirici Açıklarını Kullanarak 800 Gbps DDoS Üretiyor',
-      link: 'https://bleepingcomputer.com',
-      pubDate: new Date(Date.now() - 110 * 60000).toISOString(),
+      link: 'https://www.bleepingcomputer.com',
+      linkIsHomepage: true,
+      pubDate: '2026-11-13T15:50:00.000Z',
       source: 'BleepingComputer',
       sourceId: 'src_bleeping',
       snippet: 'IoT cihazlarını ele geçiren zombi ağı, finans ve telekom omurgalarına yüksek hacimli UDP flood dalgaları gönderiyor.',
       turkishSnippet: 'IoT cihazlarını ele geçiren zombi ağı, finans ve telekom omurgalarına yüksek hacimli UDP flood dalgaları gönderiyor.',
       tags: ['DDOS', 'BOTNET', 'MALWARE'],
       severity: 7,
-      isTurkishEntity: false
+      isTurkishEntity: false,
+      isDemo: true
     }
   ],
   cyberThreats: {
@@ -101,9 +117,10 @@ export const INITIAL_TELEMETRY = {
         severity: 'CRITICAL_VOLUMETRIC',
         severityLabel: 'KRİTİK HACİM',
         isTurkishTarget: true,
-        isSimulated: false,
+        isSimulated: true,   // ← SEED DATA — not a confirmed live measurement
+        isDemo: true,
         port: 'TCP 443 / 8443',
-        timestamp: new Date(Date.now() - 5 * 60000).toISOString()
+        timestamp: '2026-11-13T17:05:00.000Z'
       },
       {
         id: 'ATK-LIVE-102',
@@ -120,9 +137,10 @@ export const INITIAL_TELEMETRY = {
         severity: 'CRITICAL_VOLUMETRIC',
         severityLabel: 'KRİTİK HACİM',
         isTurkishTarget: true,
-        isSimulated: false,
+        isSimulated: true,
+        isDemo: true,
         port: 'UDP 53 / 123',
-        timestamp: new Date(Date.now() - 14 * 60000).toISOString()
+        timestamp: '2026-11-13T16:51:00.000Z'
       },
       {
         id: 'ATK-LIVE-103',
@@ -139,9 +157,10 @@ export const INITIAL_TELEMETRY = {
         severity: 'CRITICAL_VOLUMETRIC',
         severityLabel: 'KRİTİK HACİM',
         isTurkishTarget: false,
-        isSimulated: false,
+        isSimulated: true,
+        isDemo: true,
         port: 'TCP 80 / 443',
-        timestamp: new Date(Date.now() - 25 * 60000).toISOString()
+        timestamp: '2026-11-13T16:35:00.000Z'
       },
       {
         id: 'ATK-LIVE-104',
@@ -158,9 +177,10 @@ export const INITIAL_TELEMETRY = {
         severity: 'HIGH',
         severityLabel: 'YÜKSEK',
         isTurkishTarget: true,
-        isSimulated: false,
+        isSimulated: true,
+        isDemo: true,
         port: 'TCP 443',
-        timestamp: new Date(Date.now() - 40 * 60000).toISOString()
+        timestamp: '2026-11-13T16:20:00.000Z'
       },
       {
         id: 'ATK-LIVE-105',
@@ -177,9 +197,10 @@ export const INITIAL_TELEMETRY = {
         severity: 'HIGH',
         severityLabel: 'YÜKSEK',
         isTurkishTarget: false,
-        isSimulated: false,
+        isSimulated: true,
+        isDemo: true,
         port: 'UDP 1900 / 11211',
-        timestamp: new Date(Date.now() - 55 * 60000).toISOString()
+        timestamp: '2026-11-13T16:05:00.000Z'
       }
     ],
     cves: [
@@ -191,7 +212,7 @@ export const INITIAL_TELEMETRY = {
         turkishDescription: 'Kimlik doğrulaması gerektirmeyen saldırganın root yetkileriyle uzaktan kod çalıştırmasına izin veren yığın tabanlı arabellek taşması açığı.',
         score: 9.8,
         severity: 'CRITICAL',
-        published: new Date(Date.now() - 2 * 86400000).toISOString(),
+        published: '2025-01-08T00:00:00.000Z',
         link: 'https://nvd.nist.gov/vuln/detail/CVE-2025-0282'
       },
       {
@@ -202,7 +223,7 @@ export const INITIAL_TELEMETRY = {
         turkishDescription: 'Zararlı MS Office belgeleri üzerinden aktif olarak istismar edilen uzaktan kod çalıştırma güvenlik açığı.',
         score: 9.8,
         severity: 'CRITICAL',
-        published: new Date(Date.now() - 5 * 86400000).toISOString(),
+        published: '2025-01-14T00:00:00.000Z',
         link: 'https://nvd.nist.gov/vuln/detail/CVE-2025-21298'
       },
       {
@@ -213,13 +234,13 @@ export const INITIAL_TELEMETRY = {
         turkishDescription: 'Fortinet düğüm yönetim arayüzünde alternatif yol veya kanal kullanarak kimlik doğrulama kontrollerinin atlatılması zaafiyeti.',
         score: 9.6,
         severity: 'CRITICAL',
-        published: new Date(Date.now() - 8 * 86400000).toISOString(),
+        published: '2025-01-14T00:00:00.000Z',
         link: 'https://nvd.nist.gov/vuln/detail/CVE-2024-55591'
       }
     ],
     leakReports: [
       {
-        id: 'LEAK-INIT-1',
+        id: 'LEAK-GLOBAL-FINTECH-001',
         title: 'Global Fintech & Ödeme Ağ Geçidi Veri Tabanı Sızıntısı',
         turkishTitle: 'Global Fintech & Ödeme Ağ Geçidi Veri Tabanı Sızıntısı',
         organization: 'Finansal Ödeme ve Kart İşleme Altyapısı',
@@ -228,14 +249,16 @@ export const INITIAL_TELEMETRY = {
         recordCount: '3.400.000+ Müşteri Kaydı',
         fileSize: '14.2 GB',
         severity: 'KRİTİK',
-        status: 'SIZDIRILDI (DOĞRULANDI)',
+        // 'DOĞRULANDI' removed — demo data is NOT confirmed
+        status: 'DEMO / SİMÜLASYON — İHBAR BEKLENİYOR',
         isTurkishEntity: false,
-        date: new Date(Date.now() - 15 * 60000).toISOString(),
+        isDemo: true,
+        date: '2026-11-13T17:05:00.000Z',
         description: 'Karanlık ağda (Dark Web) fidye müzakeresi başarısız olan ödeme servis sağlayıcısının 14.2 GB SQL veri tabanı dökümü satışa sunuldu.',
-        sourceUrl: 'https://darkweb.onion/leak-feed/fintech-dump-2026'
+        sourceUrl: 'https://usom.gov.tr/ihbar-bildirimleri'
       },
       {
-        id: 'LEAK-INIT-2',
+        id: 'LEAK-TR-ETICARET-001',
         title: 'Türkiye E-Ticaret & Lojistik Portalı Müşteri Adres Sızıntısı İhbarı',
         turkishTitle: 'Türkiye E-Ticaret & Lojistik Portalı Müşteri Adres Sızıntısı İhbarı',
         organization: 'Büyük Ölçekli Ulusal E-Ticaret ve Dağıtım Portalı',
@@ -244,9 +267,10 @@ export const INITIAL_TELEMETRY = {
         recordCount: '850.000+ Kullanıcı Kaydı',
         fileSize: '4.8 GB',
         severity: 'KRİTİK',
-        status: 'USOM İNCELEMESİNDE',
+        status: 'DEMO / SİMÜLASYON — USOM İNCELEMESİNDE',
         isTurkishEntity: true,
-        date: new Date(Date.now() - 45 * 60000).toISOString(),
+        isDemo: true,
+        date: '2026-11-13T16:35:00.000Z',
         description: 'Yeraltı siber forumlarında Türk vatandaşlarına ait e-ticaret sipariş geçmişi ve açık adres kayıtlarını içeren veri paketi tespit edildi; USOM koordinasyonunda adli bilişim incelemesi başlatıldı.',
         sourceUrl: 'https://usom.gov.tr/ihbar-bildirimleri'
       }
@@ -330,6 +354,7 @@ export const INITIAL_TELEMETRY = {
       id: 'turk-telekom',
       name: 'Türk Telekom (AS9121)',
       country: 'TR',
+      asNumber: 'AS9121',
       status: 'OPERATIONAL',
       avgLatencyMs: 22,
       jitterMs: 1.2,
@@ -342,6 +367,7 @@ export const INITIAL_TELEMETRY = {
       id: 'turkcell',
       name: 'Turkcell Superonline (AS16135)',
       country: 'TR',
+      asNumber: 'AS16135',
       status: 'OPERATIONAL',
       avgLatencyMs: 18,
       jitterMs: 0.9,
@@ -354,6 +380,7 @@ export const INITIAL_TELEMETRY = {
       id: 'vodafone-tr',
       name: 'Vodafone Türkiye (AS15897)',
       country: 'TR',
+      asNumber: 'AS15897',
       status: 'OPERATIONAL',
       avgLatencyMs: 25,
       jitterMs: 1.5,
@@ -366,6 +393,7 @@ export const INITIAL_TELEMETRY = {
       id: 'turksat',
       name: 'Türksat Kablonet (AS15924)',
       country: 'TR',
+      asNumber: 'AS15924',
       status: 'OPERATIONAL',
       avgLatencyMs: 20,
       jitterMs: 1.1,
@@ -378,6 +406,7 @@ export const INITIAL_TELEMETRY = {
       id: 'turknet',
       name: 'TurkNet GigaFiber (AS12735)',
       country: 'TR',
+      asNumber: 'AS12735',
       status: 'OPERATIONAL',
       avgLatencyMs: 14,
       jitterMs: 0.6,

@@ -128,13 +128,14 @@ export default function WebhookSettingsModal({ isOpen, onClose }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="space-y-1">
               <label className="text-[var(--primary-color)] font-bold block text-[11px]">
-                TELEGRAM BOT TOKEN
+                TELEGRAM BOT TOKEN (YALNIZCA YEREL SAKLANIR)
               </label>
               <input
-                type="text"
+                type="password"
                 value={telegramToken}
                 onChange={(e) => setTelegramToken(e.target.value)}
                 placeholder="123456:ABC-DEF..."
+                autoComplete="off"
                 className="w-full bg-black/80 border border-[var(--border-color)] text-[var(--text-main)] rounded p-2 outline-none focus:border-[var(--primary-color)] font-mono text-xs"
               />
             </div>

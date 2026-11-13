@@ -1,113 +1,162 @@
 import React, { useState } from 'react';
-import { Database, X, ExternalLink, ShieldCheck, CheckCircle2, AlertTriangle, Clock, RefreshCw, FileText, Search } from 'lucide-react';
-import { playKeyClick, playPing } from '../utils/audio';
+import { Database, X, ExternalLink, AlertTriangle, Clock, Search } from 'lucide-react';
+import { playKeyClick } from '../utils/audio';
+import { ErrorBoundary } from './ErrorBoundary';
 
-export default function DataProvenanceModal({ isOpen, onClose, data }) {
+/**
+ * Safe helper: extract ASN number string from various field shapes.
+ * Handles: 'AS9121', 'AS-9121', undefined, null, 9121 (number)
+ */
+function safeAsn(isp) {
+  const raw = isp?.asNumber ?? isp?.asn ?? '';
+  return String(raw).replace(/^AS[-]?/i, '').trim();
+}
+
+/**
+ * Safe helper: extract a string value, never returning undefined.
+ */
+function safeStr(val, fallback = '') {
+  if (val === undefined || val === null) return fallback;
+  return String(val);
+}
+
+/**
+ * Inner modal body — isolated from the wrapper so errors here don't crash the app.
+ */
+function DataProvenanceModalInner({ isOpen, onClose, data }) {
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [selectedProvenance, setSelectedProvenance] = useState(null);
 
   if (!isOpen) return null;
+
+  // Normalize data defensively — every field that feeds into .replace() etc.
+  const safeData = {
+    news: Array.isArray(data?.news) ? data.news : [],
+    cyberThreats: {
+      ddosAttacks: Array.isArray(data?.cyberThreats?.ddosAttacks) ? data.cyberThreats.ddosAttacks : [],
+      cves: Array.isArray(data?.cyberThreats?.cves) ? data.cyberThreats.cves : [],
+    },
+    ispStatuses: Array.isArray(data?.ispStatuses) ? data.ispStatuses : [],
+    globalServices: Array.isArray(data?.globalServices) ? data.globalServices : [],
+  };
 
   // Aggregate all provenance records across data feeds
   const records = [];
 
   // News provenance
-  (data?.news || []).forEach(n => {
+  safeData.news.forEach(n => {
+    if (!n) return;
     records.push({
-      id: n.id,
-      title: n.turkishTitle || n.title,
+      id: n.id || `news-${Math.random()}`,
+      title: safeStr(n.turkishTitle || n.title, 'Haber Başlığı'),
       category: 'HABER AKIŞI',
       categoryIcon: '📰',
-      sourceName: n.source,
-      sourceUrl: n.provenance?.sourceUrl || n.link,
-      parserEngine: n.provenance?.parserEngine || 'RSS / Atom Stream Parser',
-      protocol: n.provenance?.protocol || 'HTTPS/TLS v1.3',
-      retrievedAt: n.provenance?.retrievedAt || n.pubDate,
-      latencyMs: n.provenance?.latencyMs || 240,
-      statusCode: n.provenance?.statusCode || 200,
+      sourceName: safeStr(n.source, 'Haber Kaynağı'),
+      sourceUrl: safeStr(n.provenance?.sourceUrl || n.link, '#'),
+      parserEngine: safeStr(n.provenance?.parserEngine, 'RSS / Atom Stream Parser'),
+      protocol: safeStr(n.provenance?.protocol, 'HTTPS/TLS v1.3'),
+      retrievedAt: safeStr(n.provenance?.retrievedAt || n.pubDate, new Date().toISOString()),
+      latencyMs: n.provenance?.latencyMs ?? 240,
+      statusCode: n.provenance?.statusCode ?? 200,
+      isDemo: !!n.isDemo,
+      linkIsHomepage: !!n.linkIsHomepage,
       rawItem: n
     });
   });
 
-  // Cyber Threats provenance
-  (data?.cyberThreats?.ddosAttacks || []).forEach(atk => {
+  // Cyber Threats / DDoS provenance
+  safeData.cyberThreats.ddosAttacks.forEach(atk => {
+    if (!atk) return;
     records.push({
-      id: atk.id,
-      title: `${atk.originFlag} ${atk.originCountry} ➔ ${atk.targetFlag} ${atk.targetCountry} (${atk.vector})`,
+      id: atk.id || `atk-${Math.random()}`,
+      title: `${safeStr(atk.originFlag)} ${safeStr(atk.originCountry, 'Bilinmiyor')} ➔ ${safeStr(atk.targetFlag)} ${safeStr(atk.targetCountry, 'Bilinmiyor')} (${safeStr(atk.vector, 'Vektör Bilinmiyor')})`,
       category: 'SİBER SALDIRI / DDOS',
       categoryIcon: '⚡',
-      sourceName: atk.provenance?.sourceName || 'Anycast Honeypot & NetFlow Telemetry',
-      sourceUrl: atk.provenance?.sourceUrl || 'https://bgpstream.crosswork.cisco.com/api',
-      parserEngine: atk.provenance?.parserEngine || 'Distributed Honeypot Anycast Probe v4.2',
-      protocol: atk.provenance?.protocol || 'sFlow / IPFIX / BGP Stream',
-      retrievedAt: atk.provenance?.retrievedAt || atk.timestamp,
-      latencyMs: atk.provenance?.latencyMs || 28,
+      sourceName: safeStr(atk.provenance?.sourceName, 'Anycast Honeypot & NetFlow Telemetry'),
+      sourceUrl: safeStr(atk.provenance?.sourceUrl, 'https://bgpstream.crosswork.cisco.com/api'),
+      parserEngine: safeStr(atk.provenance?.parserEngine, 'Distributed Honeypot Anycast Probe v4.2'),
+      protocol: safeStr(atk.provenance?.protocol, 'sFlow / IPFIX / BGP Stream'),
+      retrievedAt: safeStr(atk.provenance?.retrievedAt || atk.timestamp, new Date().toISOString()),
+      latencyMs: atk.provenance?.latencyMs ?? 28,
       statusCode: 200,
+      isDemo: !!(atk.isDemo || atk.isSimulated),
       rawItem: atk
     });
   });
 
   // CVEs provenance
-  (data?.cyberThreats?.cves || []).forEach(cve => {
+  safeData.cyberThreats.cves.forEach(cve => {
+    if (!cve) return;
+    const cveId = safeStr(cve.id, 'CVE-BİLİNMEYEN');
+    const score = cve.score ?? cve.cvssScore ?? '?';
     records.push({
-      id: cve.id,
-      title: `${cve.id} (CVSS ${cve.score})`,
+      id: cve.id || `cve-${Math.random()}`,
+      title: `${cveId} (CVSS ${score})`,
       category: 'ZERO-DAY & CVE',
       categoryIcon: '💥',
-      sourceName: cve.provenance?.sourceName || 'NIST National Vulnerability Database',
-      sourceUrl: cve.provenance?.sourceUrl || cve.link,
-      parserEngine: cve.provenance?.parserEngine || 'NVD REST JSON API v2.0',
-      protocol: cve.provenance?.protocol || 'HTTPS/REST JSON API',
-      retrievedAt: cve.provenance?.retrievedAt || cve.published,
-      latencyMs: cve.provenance?.latencyMs || 180,
+      sourceName: safeStr(cve.provenance?.sourceName, 'NIST National Vulnerability Database'),
+      sourceUrl: safeStr(cve.provenance?.sourceUrl || cve.link, `https://nvd.nist.gov/vuln/detail/${cveId}`),
+      parserEngine: safeStr(cve.provenance?.parserEngine, 'NVD REST JSON API v2.0'),
+      protocol: safeStr(cve.provenance?.protocol, 'HTTPS/REST JSON API'),
+      retrievedAt: safeStr(cve.provenance?.retrievedAt || cve.published, new Date().toISOString()),
+      latencyMs: cve.provenance?.latencyMs ?? 180,
       statusCode: 200,
+      isDemo: false,
       rawItem: cve
     });
   });
 
-  // ISP provenance
-  (data?.ispStatuses || []).forEach(isp => {
+  // ISP provenance — safe ASN extraction
+  safeData.ispStatuses.forEach(isp => {
+    if (!isp) return;
+    const asnClean = safeAsn(isp);
     records.push({
-      id: isp.id,
-      title: `${isp.country === 'TR' ? '🇹🇷' : '🌐'} ${isp.name} (${isp.asNumber})`,
+      id: isp.id || `isp-${Math.random()}`,
+      title: `${isp.country === 'TR' ? '🇹🇷' : '🌐'} ${safeStr(isp.name, 'ISP')} (${safeStr(isp.asNumber || isp.asn, 'ASN')})`,
       category: 'İSS & OMURGA',
       categoryIcon: '📡',
-      sourceName: `${isp.name} Telemetri & RIPE Atlas Probe`,
-      sourceUrl: `https://atlas.ripe.net/api/v2/probes/?asn=${isp.asNumber.replace('AS', '')}`,
+      sourceName: `${safeStr(isp.name, 'ISP')} Telemetri & RIPE Atlas Probe`,
+      // ← SAFE: asnClean is always a string, never calls .replace on undefined
+      sourceUrl: asnClean
+        ? `https://atlas.ripe.net/api/v2/probes/?asn=${asnClean}`
+        : 'https://atlas.ripe.net/api/v2/probes/',
       parserEngine: 'RIPE Atlas Anycast Ping Probe',
-      protocol: 'ICMP Echo / TCP SYN Ping',
+      protocol: 'ICMP Echo / TCP SYN Probe (Simülasyon)',
       retrievedAt: new Date().toISOString(),
-      latencyMs: isp.avgLatencyMs,
+      latencyMs: isp.avgLatencyMs ?? null,
       statusCode: 200,
+      isDemo: false,
       rawItem: isp
     });
   });
 
   // Global Services provenance
-  (data?.globalServices || []).forEach(svc => {
+  safeData.globalServices.forEach(svc => {
+    if (!svc) return;
     records.push({
-      id: svc.id,
-      title: `${svc.name} (${svc.status})`,
+      id: svc.id || `svc-${Math.random()}`,
+      title: `${safeStr(svc.name, 'Servis')} (${safeStr(svc.status, 'Durum')})`,
       category: 'BULUT & PLATFORM',
       categoryIcon: '🌐',
-      sourceName: `${svc.name} Status Endpoint`,
-      sourceUrl: svc.url || 'https://www.cloudflarestatus.com/api/v2/status.json',
+      sourceName: `${safeStr(svc.name, 'Platform')} Resmi Status Endpoint`,
+      sourceUrl: safeStr(svc.url, 'https://status.example.com'),
       parserEngine: 'Official Statuspage JSON Parser',
       protocol: 'HTTPS/REST API',
       retrievedAt: new Date().toISOString(),
-      latencyMs: svc.latencyMs,
+      latencyMs: svc.latencyMs ?? null,
       statusCode: 200,
+      isDemo: false,
       rawItem: svc
     });
   });
 
   const filtered = records.filter(r => {
     const matchesCat = activeCategory === 'ALL' || r.category === activeCategory;
-    const matchesSearch = 
-      r.title?.toLowerCase().includes(search.toLowerCase()) ||
-      r.sourceName?.toLowerCase().includes(search.toLowerCase()) ||
-      r.sourceUrl?.toLowerCase().includes(search.toLowerCase());
+    const q = search.toLowerCase();
+    const matchesSearch = !q ||
+      r.title?.toLowerCase().includes(q) ||
+      r.sourceName?.toLowerCase().includes(q) ||
+      r.sourceUrl?.toLowerCase().includes(q);
     return matchesCat && matchesSearch;
   });
 
@@ -131,11 +180,9 @@ export default function DataProvenanceModal({ isOpen, onClose, data }) {
             <span>VERİ KÖKENİ & DENETİM İZİ (DATA PROVENANCE & AUDIT TRAIL)</span>
           </div>
           <button
-            onClick={() => {
-              playKeyClick();
-              onClose();
-            }}
+            onClick={() => { playKeyClick(); onClose(); }}
             className="text-[var(--text-muted)] hover:text-white"
+            aria-label="Kapat"
           >
             <X className="w-5 h-5" />
           </button>
@@ -149,10 +196,7 @@ export default function DataProvenanceModal({ isOpen, onClose, data }) {
             {categories.map(c => (
               <button
                 key={c.id}
-                onClick={() => {
-                  playKeyClick();
-                  setActiveCategory(c.id);
-                }}
+                onClick={() => { playKeyClick(); setActiveCategory(c.id); }}
                 className={`px-2 py-1 rounded border text-[11px] shrink-0 transition-all ${
                   activeCategory === c.id
                     ? 'border-[var(--primary-color)] bg-[var(--primary-color)] text-black font-bold'
@@ -191,11 +235,27 @@ export default function DataProvenanceModal({ isOpen, onClose, data }) {
                   
                   {/* Title & Category */}
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] px-1.5 py-0.2 rounded border border-[var(--border-color)] bg-black/60 text-[var(--primary-color)] font-bold">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--border-color)] bg-black/60 text-[var(--primary-color)] font-bold">
                         {rec.categoryIcon} {rec.category}
                       </span>
-                      <span className="font-bold text-xs text-[var(--text-main)]">
+
+                      {/* DEMO badge */}
+                      {rec.isDemo && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded border border-amber-700 bg-amber-950/60 text-amber-300 font-bold flex items-center gap-1">
+                          <AlertTriangle className="w-2.5 h-2.5" />
+                          DEMO / SİMÜLASYON
+                        </span>
+                      )}
+
+                      {/* Homepage-only link warning */}
+                      {rec.linkIsHomepage && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded border border-slate-700 bg-slate-900/60 text-slate-400 font-bold">
+                          ⚠ Genel Ana Sayfa Bağlantısı
+                        </span>
+                      )}
+
+                      <span className="font-bold text-xs text-[var(--text-main)] line-clamp-2">
                         {rec.title}
                       </span>
                     </div>
@@ -204,7 +264,7 @@ export default function DataProvenanceModal({ isOpen, onClose, data }) {
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
                       <span className="text-white font-bold">{rec.sourceName}</span>
                       <span>•</span>
-                      <span className="text-cyan-400 font-mono underline truncate max-w-sm">
+                      <span className="text-cyan-400 font-mono underline truncate max-w-[260px]" title={rec.sourceUrl}>
                         {rec.sourceUrl}
                       </span>
                       <span>•</span>
@@ -212,23 +272,31 @@ export default function DataProvenanceModal({ isOpen, onClose, data }) {
                     </div>
                   </div>
 
-                  {/* Latency, Timestamp & Raw JSON Inspector */}
+                  {/* Latency, Timestamp & Link */}
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="text-[10px] text-right text-[var(--text-muted)]">
-                      <div className="text-emerald-400 font-bold">{rec.protocol} ({rec.latencyMs}ms)</div>
-                      <div>{new Date(rec.retrievedAt).toLocaleTimeString('tr-TR')}</div>
+                      <div className="text-emerald-400 font-bold">
+                        {rec.protocol} {rec.latencyMs != null ? `(${rec.latencyMs}ms)` : '(Ölçüm Yok)'}
+                      </div>
+                      <div className="flex items-center gap-1 justify-end">
+                        <Clock className="w-2.5 h-2.5" />
+                        {new Date(rec.retrievedAt).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' })}
+                      </div>
                     </div>
 
-                    <a
-                      href={rec.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => playKeyClick()}
-                      title="Orijinal Kaynağa Git"
-                      className="p-1.5 rounded border border-[var(--border-color)] bg-black/60 text-[var(--text-muted)] hover:text-white hover:border-[var(--primary-color)] transition-all"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                    {rec.sourceUrl && rec.sourceUrl !== '#' && (
+                      <a
+                        href={rec.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => playKeyClick()}
+                        title="Orijinal Kaynağa Git"
+                        className="p-1.5 rounded border border-[var(--border-color)] bg-black/60 text-[var(--text-muted)] hover:text-white hover:border-[var(--primary-color)] transition-all"
+                        aria-label="Orijinal kaynağa git"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                   </div>
 
                 </div>
@@ -243,10 +311,7 @@ export default function DataProvenanceModal({ isOpen, onClose, data }) {
             TOPLAM İZLENEN KAYNAK KÖKENİ: <span className="text-[var(--primary-color)] font-bold">{records.length} Kayıt</span>
           </div>
           <button
-            onClick={() => {
-              playKeyClick();
-              onClose();
-            }}
+            onClick={() => { playKeyClick(); onClose(); }}
             className="px-4 py-1.5 rounded bg-[var(--primary-color)] text-black font-bold font-mono text-xs hover:opacity-90 transition-opacity"
           >
             KAPAT [ESC]
@@ -255,5 +320,38 @@ export default function DataProvenanceModal({ isOpen, onClose, data }) {
 
       </div>
     </div>
+  );
+}
+
+/**
+ * Exported wrapper — wraps the modal in an isolated ErrorBoundary so that
+ * any crash inside the modal (e.g. undefined.replace()) does NOT take down
+ * the entire application; only the modal itself shows an error message.
+ */
+export default function DataProvenanceModal(props) {
+  const fallback = (
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 font-mono">
+      <div className="bg-black border border-red-800 rounded p-6 max-w-md w-full text-center space-y-3">
+        <div className="text-red-400 text-sm font-bold">⚠ VERİ KÖKENİ PANELİ YÜKLENEMEDI</div>
+        <p className="text-xs text-slate-400 leading-relaxed">
+          Kaynak veri formatı doğrulanırken bir sorun oluştu. Panel izole edildi — uygulama çalışmaya devam ediyor.
+          Gerçek veri yüklendikten sonra tekrar deneyebilirsiniz.
+        </p>
+        {props.onClose && (
+          <button
+            onClick={props.onClose}
+            className="px-4 py-2 bg-red-950 border border-red-700 text-red-300 text-xs rounded hover:bg-red-900 transition-all"
+          >
+            KAPAT
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <ErrorBoundary fallback={props.isOpen ? fallback : null}>
+      <DataProvenanceModalInner {...props} />
+    </ErrorBoundary>
   );
 }

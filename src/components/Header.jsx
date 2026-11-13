@@ -19,7 +19,9 @@ import {
   ZoomOut,
   Sliders,
   Menu,
-  X
+  X,
+  Sparkles,
+  Smartphone
 } from 'lucide-react';
 import { playKeyClick, toggleAudio } from '../utils/audio';
 
@@ -43,10 +45,13 @@ export default function Header({
   onExportSitrep,
   onOpenDefconModal,
   onOpenProvenanceModal,
+  onOpenMobileSimulator,
   zoomScale = 100,
   setZoomScale,
   boxHeight = 'standard',
-  setBoxHeight
+  setBoxHeight,
+  uiMode,
+  setUiMode
 }) {
   const [time, setTime] = useState(new Date());
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -237,6 +242,45 @@ export default function Header({
 
         {/* Action Controls & Settings (Desktop view) */}
         <div className="hidden md:flex flex-wrap items-center gap-1.5 justify-end">
+          
+          {/* UI Mode Toggle (Modern vs Retro) */}
+          <button
+            onClick={() => {
+              playKeyClick();
+              setUiMode && setUiMode(uiMode === 'modern' ? 'retro' : 'modern');
+            }}
+            title="Görünüm Modunu Değiştir (Modern Portal ⇋ Retro Terminal)"
+            className="flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded border border-cyan-500/60 bg-gradient-to-r from-cyan-950/40 to-blue-950/40 hover:bg-cyan-900/60 text-cyan-300 text-xs font-mono font-bold transition-all shadow-[0_0_8px_rgba(0,240,255,0.25)]"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+            <span>{uiMode === 'modern' ? 'MODERN PORTAL' : 'RETRO TERMİNAL'}</span>
+          </button>
+
+          {/* Direct Switch to Mobile App */}
+          <button
+            onClick={() => {
+              playKeyClick();
+              setUiMode && setUiMode('mobile');
+            }}
+            title="Özel Tasarlanmış Mobil Uygulama Deneyimine Geç"
+            className="flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded border border-purple-500/60 bg-purple-950/40 hover:bg-purple-900/60 text-purple-300 text-xs font-mono font-bold transition-all shadow-[0_0_8px_rgba(168,85,247,0.25)]"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-purple-400" />
+            <span className="hidden xl:inline">MOBİL APP</span>
+          </button>
+
+          {/* Mobile App Simulator Button */}
+          <button
+            onClick={() => {
+              playKeyClick();
+              onOpenMobileSimulator && onOpenMobileSimulator();
+            }}
+            title="Mobil Cihaz Test Simülatörü ve Gerçek Telefon Testi"
+            className="flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-mono font-bold transition-all"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden xl:inline">SİMÜLATÖR</span>
+          </button>
           
           {/* Zoom / Scaling & 4K Controls */}
           <div className="flex items-center gap-0.5 bg-[var(--primary-bg)] border border-[var(--border-color)] p-0.5 rounded text-xs font-mono">

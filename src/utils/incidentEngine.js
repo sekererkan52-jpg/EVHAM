@@ -15,6 +15,15 @@ const SOURCE_WEIGHTS = {
   USER_REPORT: 0.50
 };
 
+/**
+ * Safely extract numeric ASN string from ISP object.
+ * Handles 'AS9121', 'AS-9121', undefined, null, 9121 (number).
+ */
+function safeAsn(isp) {
+  const raw = isp?.asNumber ?? isp?.asn ?? '';
+  return String(raw).replace(/^AS[-]?/i, '').trim();
+}
+
 export function buildIncidentsFromTelemetry(data) {
   if (!data) return [];
   const incidents = [];
@@ -106,11 +115,16 @@ export function buildIncidentsFromTelemetry(data) {
       const startedAt = new Date(Date.now() - 30 * 60000).toISOString();
       const updatedAt = new Date().toISOString();
 
+      const asnClean = safeAsn(isp);
+      const asnDisplay = isp.asNumber || isp.asn || 'ASN';
+
       const sources = [
         {
-          name: `${isp.name} BGP Telemetri & RIPE Atlas`,
+          name: `${isp.name || 'ISP'} BGP Telemetri & RIPE Atlas`,
           type: 'TELEMETRY',
-          url: `https://atlas.ripe.net/api/v2/probes/?asn=${isp.asNumber.replace('AS', '')}`,
+          url: asnClean
+            ? `https://atlas.ripe.net/api/v2/probes/?asn=${asnClean}`
+            : 'https://atlas.ripe.net/api/v2/probes/',
           reliability: SOURCE_WEIGHTS.TELEMETRY
         },
         {
@@ -127,8 +141,8 @@ export function buildIncidentsFromTelemetry(data) {
 
       incidents.push({
         id: getIncidentId(startedAt, counter++),
-        title: `${isp.name} Omurga & BGP Yönlendirme Anomalisi (${isp.asNumber})`,
-        rawTitle: `${isp.name} Ağ ve Yönlendirme Anomalisi`,
+        title: `${isp.name || 'ISP'} Omurga & BGP Yönlendirme Anomalisi (${asnDisplay})`,
+        rawTitle: `${isp.name || 'ISP'} Ağ ve Yönlendirme Anomalisi`,
         type: 'İSS_KESİNTİSİ',
         typeLabel: 'İSS Kesintisi',
         categoryIcon: '📡',
@@ -136,12 +150,12 @@ export function buildIncidentsFromTelemetry(data) {
         severity,
         region: isp.country === 'TR' ? 'TÜRKİYE' : 'GLOBAL',
         regionFlag: isp.country === 'TR' ? '🇹🇷' : '🌐',
-        affectedService: isp.name,
+        affectedService: isp.name || 'ISP',
         affectedSystems: {
-          services: [isp.name, `${isp.asNumber} Otonom Sistem`],
+          services: [isp.name || 'ISP', `${asnDisplay} Otonom Sistem`],
           platforms: [isp.type || 'İnternet Servis Sağlayıcı'],
-          regions: [isp.region, isp.country === 'TR' ? 'Türkiye Ulusal Ağı' : 'Global'],
-          domains: [`${isp.asNumber.toLowerCase()}.net`]
+          regions: [isp.region || '', isp.country === 'TR' ? 'Türkiye Ulusal Ağı' : 'Global'],
+          domains: [asnClean ? `${asnClean.toLowerCase()}.net` : '']
         },
         startedAt,
         updatedAt,
@@ -150,12 +164,12 @@ export function buildIncidentsFromTelemetry(data) {
         sourcesCount: sources.length + (isp.userReports > 100 ? 5 : 2),
         sources,
         timeline: [
-          { time: '30 dk önce', event: 'BGP Prefix Kaybı Tespiti', detail: `${isp.name} omurgasında anomali skoru %${isp.anomalyScore} olarak ölçüldü.` },
-          { time: '15 dk önce', event: 'Kullanıcı Bildirim Artışı', detail: `${isp.userReports} adet kullanıcı kesinti bildirimi kaydedildi.` },
-          { time: '2 dk önce', event: 'Telemetri Teyidi', detail: `Ortalama gecikme ${isp.avgLatencyMs}ms, paket kaybı ${isp.packetLossPercent}.` }
+          { time: '30 dk önce', event: 'BGP Prefix Kaybı Tespiti', detail: `${isp.name || 'ISP'} omurgasında anomali skoru %${isp.anomalyScore ?? '?'} olarak ölçüldü.` },
+          { time: '15 dk önce', event: 'Kullanıcı Bildirim Artışı', detail: `${isp.userReports ?? '?'} adet kullanıcı kesinti bildirimi kaydedildi.` },
+          { time: '2 dk önce', event: 'Telemetri Teyidi', detail: `Ortalama gecikme ${isp.avgLatencyMs ?? '?'}ms, paket kaybı ${isp.packetLossPercent ?? '?'}.` }
         ],
         correlatedEvents: [
-          `${isp.region} bölgesel veri merkezi yönlendirme aksaklıkları`,
+          `${isp.region || 'Bölge'} bölgesel veri merkezi yönlendirme aksaklıkları`,
           'CDN Anycast düğüm geçişleri'
         ],
         relatedIocs: [],
@@ -188,15 +202,16 @@ export function buildIncidentsFromTelemetry(data) {
       ];
 
       const confidenceScore = isDefcon1 ? 92 : 84;
+      const isSim = !!(atk.isSimulated || atk.isDemo);
 
       incidents.push({
         id: getIncidentId(startedAt, counter++),
-        title: `${atk.targetFlag} ${atk.targetCountry} ${atk.targetSector} Altyapısına ${atk.peakBandwidth} DDoS Taarruzu`,
+        title: `${isSim ? '[SİMÜLASYON] ' : ''}${atk.targetFlag} ${atk.targetCountry} ${atk.targetSector} Altyapısına ${atk.peakBandwidth} DDoS Taarruzu`,
         rawTitle: `${atk.targetCountry} ${atk.targetSector} Altyapısına Hacimsel Taarruz`,
         type: 'SİBER_TAARRUZ',
         typeLabel: 'Siber Taarruz',
         categoryIcon: '⚡',
-        status: atk.status === 'ACTIVE_ONGOING' ? 'AKTİF' : 'GİDERİLDİ',
+        status: isSim ? 'SİMÜLASYON TELEMETRİSİ' : (atk.status === 'ACTIVE_ONGOING' ? 'AKTİF' : 'GİDERİLDİ'),
         severity,
         region: atk.isTurkishTarget ? 'TÜRKİYE' : atk.targetCountry,
         regionFlag: atk.targetFlag,
@@ -210,8 +225,8 @@ export function buildIncidentsFromTelemetry(data) {
         startedAt,
         updatedAt,
         confidenceScore,
-        confidenceLevel: 'DOĞRULANDI',
-        sourcesCount: 14,
+        confidenceLevel: isSim ? 'SİMÜLASYON' : (isDefcon1 ? 'YÜKSEK' : 'ORTA'),
+        sourcesCount: sources.length, // Doğrulanmış gerçek kaynak sayısı (2 adet)
         sources,
         timeline: [
           { time: '20 dk önce', event: 'Hacimsel Taarruz Başlangıcı', detail: `${atk.originCountry} menşeili botnet üzerinden ${atk.vector} saldırısı başlatıldı.` },
@@ -252,12 +267,19 @@ export function buildIncidentsFromTelemetry(data) {
 
       const confidenceScore = 96;
 
-      const cleanCveTitle = cve.title?.replace(cve.id, '').replace(/^[\s\-–:]+/, '').trim() || 'Kritik Güvenlik & Yetki Yükseltme Açığı';
+      const rawCveTitle = cve.title || cve.turkishTitle || '';
+      const cveIdStr = cve.id || '';
+      const cleanCveTitle = rawCveTitle
+        .replace(cveIdStr, '')
+        .replace(/^[\s\-–:]+/, '')
+        .trim() || 'Kritik Güvenlik & Yetki Yükseltme Açığı';
+
+      const cveScore = cve.score ?? cve.cvssScore ?? '?';
 
       incidents.push({
         id: getIncidentId(startedAt, counter++),
-        title: `${cve.id} // ${cleanCveTitle} (CVSS ${cve.score})`,
-        rawTitle: `${cve.id}: ${cleanCveTitle}`,
+        title: `${cveIdStr} // ${cleanCveTitle} (CVSS ${cveScore})`,
+        rawTitle: `${cveIdStr}: ${cleanCveTitle}`,
         type: 'ZERO_DAY_CVE',
         typeLabel: 'Zero-Day / CVE',
         categoryIcon: '💥',
@@ -265,10 +287,10 @@ export function buildIncidentsFromTelemetry(data) {
         severity: 'KRİTİK',
         region: 'GLOBAL',
         regionFlag: '🌐',
-        affectedService: cve.title.split(' ')[0] || 'Kurumsal Yazılım',
+        affectedService: (rawCveTitle || 'Kurumsal Yazılım').split(' ')[0] || 'Kurumsal Yazılım',
         affectedSystems: {
-          services: [cve.id],
-          platforms: [cve.title],
+          services: [cveIdStr],
+          platforms: [rawCveTitle || cveIdStr],
           regions: ['GLOBAL'],
           domains: []
         },
@@ -276,7 +298,7 @@ export function buildIncidentsFromTelemetry(data) {
         updatedAt: new Date().toISOString(),
         confidenceScore,
         confidenceLevel: 'DOĞRULANDI',
-        sourcesCount: 8,
+        sourcesCount: 2,  // actual sources array length, not fabricated "8"
         sources,
         timeline: [
           { time: 'İlk Tespit', event: 'Zafiyet Bildirimi', detail: `NIST NVD üzerinde ${cve.id} kodlu kritik zafiyet yayınlandı.` },
@@ -312,17 +334,18 @@ export function buildIncidentsFromTelemetry(data) {
       }
     ];
 
-    const confidenceScore = isTr ? 95 : 88;
+    const confidenceScore = isTr ? 88 : 78;
     const rawTitleStr = (leak.turkishTitle || leak.title || '').replace(/^🇹🇷\s*/, '').replace(/^TR\s+/i, '').trim();
+    const isDemo = !!leak.isDemo;
 
     incidents.push({
       id: getIncidentId(startedAt, counter++),
-      title: `${isTr ? '🇹🇷 ' : ''}${rawTitleStr} [${leak.recordCount}]`,
+      title: `${isDemo ? '[DEMO] ' : ''}${isTr ? '🇹🇷 ' : ''}${rawTitleStr} [${leak.recordCount}]`,
       rawTitle: rawTitleStr,
       type: 'VERİ_SIZINTISI',
       typeLabel: 'Veri Sızıntısı İhbarı',
       categoryIcon: '🚨',
-      status: leak.status || 'DOĞRULANDI',
+      status: leak.status || (isDemo ? 'DEMO / SİMÜLASYON' : 'USOM İNCELEMESİNDE'),
       severity: leak.severity || (isCrit ? 'KRİTİK' : 'YÜKSEK'),
       region: isTr ? 'TÜRKİYE' : 'GLOBAL',
       regionFlag: isTr ? '🇹🇷' : '🌐',
@@ -336,8 +359,8 @@ export function buildIncidentsFromTelemetry(data) {
       startedAt,
       updatedAt: new Date().toISOString(),
       confidenceScore,
-      confidenceLevel: 'DOĞRULANDI',
-      sourcesCount: sources.length + 3,
+      confidenceLevel: isDemo ? 'DEMO' : (isTr ? 'YÜKSEK' : 'ORTA'),
+      sourcesCount: sources.length, // Gerçek tekilleştirilmiş kanıt sayısı (2)
       sources,
       timeline: [
         { time: 'İlk İhbar', event: 'Dark Web Tespiti', detail: `${leak.actor} tarafından ${leak.fileSize} hacminde veri tabanı satış/ifşa ilanı yayınlandı.` },

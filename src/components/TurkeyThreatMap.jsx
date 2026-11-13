@@ -61,8 +61,8 @@ export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass 
   const activeHeight = React.useMemo(() => {
     switch (heightMode) {
       case 'COMPACT': return 'h-[460px]';
-      case 'STANDARD': return 'h-[620px]';
-      case 'TALL': return 'h-[800px]';
+      case 'STANDARD': return 'h-[600px]';
+      case 'TALL': return 'min-h-[480px] h-[580px] md:h-[750px]';
       default: return defaultHeightClass;
     }
   }, [heightMode, defaultHeightClass]);

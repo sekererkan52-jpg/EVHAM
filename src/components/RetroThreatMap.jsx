@@ -29,15 +29,17 @@ export default function RetroThreatMap({ attacks = [], onSelectAttack }) {
     const ctx = canvas.getContext('2d');
     let animationFrameId;
     let progress = 0;
+    let currentWidth = 800;
+    let currentHeight = 260;
 
     const handleResize = () => {
       const rect = container.getBoundingClientRect();
-      const width = Math.max(rect.width || 800, 300);
-      const height = Math.max(rect.height || 260, 200);
+      currentWidth = Math.max(rect.width || 800, 300);
+      currentHeight = Math.max(rect.height || 260, 200);
 
       const dpr = Math.max(window.devicePixelRatio || 1, 2);
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = currentWidth * dpr;
+      canvas.height = currentHeight * dpr;
       ctx.resetTransform?.();
       ctx.scale(dpr, dpr);
     };
@@ -47,9 +49,8 @@ export default function RetroThreatMap({ attacks = [], onSelectAttack }) {
     ro.observe(container);
 
     const render = () => {
-      const rect = container.getBoundingClientRect();
-      const width = Math.max(rect.width || 800, 300);
-      const height = Math.max(rect.height || 260, 200);
+      const width = currentWidth;
+      const height = currentHeight;
 
       ctx.clearRect(0, 0, width, height);
 

@@ -21,6 +21,10 @@ import SocCommandTerminal from './components/SocCommandTerminal';
 import WebhookSettingsModal from './components/WebhookSettingsModal';
 import DefconInspectorModal from './components/DefconInspectorModal';
 import DataProvenanceModal from './components/DataProvenanceModal';
+import ModernPortalView from './components/ModernPortalView';
+import MobileBottomNav from './components/MobileBottomNav';
+import MobileAppSimulator from './components/MobileAppSimulator';
+import MobileAppShell from './components/mobile/MobileAppShell';
 import { buildIncidentsFromTelemetry } from './utils/incidentEngine';
 import { runCorrelationAnalysis } from './utils/correlationEngine';
 import { filterCriticalIncidents, filterActiveIncidents } from './utils/incidentFilters';
@@ -30,6 +34,23 @@ import { INITIAL_TELEMETRY } from './data/initialTelemetry';
 
 export default function App() {
   const [data, setData] = useState(INITIAL_TELEMETRY);
+  const [uiMode, setUiMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlMode = params.get('mode');
+        if (urlMode && ['mobile', 'modern', 'retro'].includes(urlMode)) {
+          return urlMode;
+        }
+      } catch (e) {}
+
+      const saved = localStorage.getItem('evham_ui_mode');
+      if (saved) return saved;
+      if (window.innerWidth < 768) return 'mobile';
+      return 'modern';
+    }
+    return 'modern';
+  });
 
   const [activeNavTab, setActiveNavTab] = useState('COMMAND_CENTER');
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,6 +65,7 @@ export default function App() {
   const [healingSourceId, setHealingSourceId] = useState(null);
   const [activeToast, setActiveToast] = useState(null);
   const [selectedAttack, setSelectedAttack] = useState(null);
+  const [isMobileSimulatorOpen, setIsMobileSimulatorOpen] = useState(false);
   const [refreshInterval, setRefreshInterval] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('evham_refresh_interval');
@@ -138,6 +160,10 @@ export default function App() {
     localStorage.setItem('evham_sound', soundEnabled);
     toggleAudio(soundEnabled);
   }, [soundEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('evham_ui_mode', uiMode);
+  }, [uiMode]);
 
   // Fetch Full Telemetry Data via REST
   const fetchStatus = useCallback(async (force = false) => {
@@ -349,6 +375,181 @@ export default function App() {
     return 'LOW';
   }, [data?.meta?.defconLevel]);
 
+  if (uiMode === 'mobile') {
+    return (
+      <div className="min-h-screen bg-[#060a12] relative">
+        <MobileAppShell
+          data={data}
+          allIncidents={allIncidents}
+          allCorrelations={allCorrelations}
+          onSelectIncident={(inc) => setSelectedIncident(inc)}
+          onSelectAttack={(atk) => setSelectedAttack(atk)}
+          onHealSource={handleHealSource}
+          healingSourceId={healingSourceId}
+          onOpenDefconModal={() => setIsDefconModalOpen(true)}
+          onOpenProvenanceModal={() => setIsProvenanceModalOpen(true)}
+          onOpenWebhookModal={() => setIsWebhookModalOpen(true)}
+          onOpenTerminal={() => setIsTerminalOpen(true)}
+          onExportSitrep={() => downloadSitrepReport(data)}
+          onSimulateThreat={handleSimulateThreat}
+          onRefresh={() => fetchStatus(true)}
+          isRefreshing={isRefreshing}
+          countdown={countdown}
+          refreshInterval={refreshInterval}
+          wsConnected={wsConnected}
+          soundEnabled={soundEnabled}
+          setSoundEnabled={setSoundEnabled}
+          crtEnabled={crtEnabled}
+          setCrtEnabled={setCrtEnabled}
+          uiMode={uiMode}
+          setUiMode={setUiMode}
+        />
+
+        {/* Incident Deep Intelligence Sheet Modal */}
+        <IncidentDetailModal
+          incident={selectedIncident}
+          onClose={() => setSelectedIncident(null)}
+        />
+
+        {/* Retro Notification Alert Toast */}
+        <RetroNotificationToast
+          notification={activeToast}
+          onClose={() => setActiveToast(null)}
+        />
+
+        {/* Attack Deep Detail Modal */}
+        <AttackDetailModal
+          attack={selectedAttack}
+          onClose={() => setSelectedAttack(null)}
+        />
+
+        {/* SOC Command Line Terminal Drawer */}
+        <SocCommandTerminal
+          isOpen={isTerminalOpen}
+          onClose={() => setIsTerminalOpen(false)}
+          data={data}
+        />
+
+        {/* Webhook & Telegram Alerts Configuration Modal */}
+        <WebhookSettingsModal
+          isOpen={isWebhookModalOpen}
+          onClose={() => setIsWebhookModalOpen(false)}
+        />
+
+        {/* DEFCON Threat Level Inspector Modal */}
+        <DefconInspectorModal
+          isOpen={isDefconModalOpen}
+          onClose={() => setIsDefconModalOpen(false)}
+          currentDefcon={data?.meta?.defconLevel || 5}
+          onSetDefcon={handleSetDefcon}
+          activeIncidents={data?.meta?.activeIncidentCount || 0}
+        />
+
+        {/* Data Provenance & Audit Trail Inspector Modal */}
+        <DataProvenanceModal
+          isOpen={isProvenanceModalOpen}
+          onClose={() => setIsProvenanceModalOpen(false)}
+          data={data}
+        />
+      </div>
+    );
+  }
+
+  if (uiMode === 'modern') {
+    return (
+      <div className="min-h-screen flex flex-col relative bg-[#030712] pb-16 md:pb-0">
+        <ModernPortalView
+          data={data}
+          allIncidents={allIncidents}
+          allCorrelations={allCorrelations}
+          onSelectIncident={(inc) => setSelectedIncident(inc)}
+          onSelectAttack={(atk) => setSelectedAttack(atk)}
+          onHealSource={handleHealSource}
+          healingSourceId={healingSourceId}
+          onOpenDefconModal={() => setIsDefconModalOpen(true)}
+          onOpenProvenanceModal={() => setIsProvenanceModalOpen(true)}
+          onOpenWebhookModal={() => setIsWebhookModalOpen(true)}
+          onOpenTerminal={() => setIsTerminalOpen(true)}
+          onOpenMobileSimulator={() => setIsMobileSimulatorOpen(true)}
+          onExportSitrep={() => downloadSitrepReport(data)}
+          onSimulateThreat={handleSimulateThreat}
+          onRefresh={() => fetchStatus(true)}
+          isRefreshing={isRefreshing}
+          countdown={countdown}
+          refreshInterval={refreshInterval}
+          wsConnected={wsConnected}
+          uiMode={uiMode}
+          setUiMode={setUiMode}
+        />
+
+        {/* Mobile Native Bottom Navigation Bar */}
+        <MobileBottomNav
+          activeTab={activeNavTab}
+          setActiveTab={setActiveNavTab}
+          outagesCount={affectedServicesCount}
+          attacksCount={(data.cyberThreats?.ddosAttacks || []).length}
+          onOpenTerminal={() => setIsTerminalOpen(true)}
+          onOpenMobileSimulator={() => setIsMobileSimulatorOpen(true)}
+          uiMode={uiMode}
+          setUiMode={setUiMode}
+        />
+
+        {/* Mobile Device Emulator & Real Phone QR Lab */}
+        <MobileAppSimulator
+          isOpen={isMobileSimulatorOpen}
+          onClose={() => setIsMobileSimulatorOpen(false)}
+        />
+
+        {/* Incident Deep Intelligence Sheet Modal */}
+        <IncidentDetailModal
+          incident={selectedIncident}
+          onClose={() => setSelectedIncident(null)}
+        />
+
+        {/* Retro Notification Alert Toast */}
+        <RetroNotificationToast
+          notification={activeToast}
+          onClose={() => setActiveToast(null)}
+        />
+
+        {/* Attack Deep Detail Modal */}
+        <AttackDetailModal
+          attack={selectedAttack}
+          onClose={() => setSelectedAttack(null)}
+        />
+
+        {/* SOC Command Line Terminal Drawer */}
+        <SocCommandTerminal
+          isOpen={isTerminalOpen}
+          onClose={() => setIsTerminalOpen(false)}
+          data={data}
+        />
+
+        {/* Webhook & Telegram Alerts Configuration Modal */}
+        <WebhookSettingsModal
+          isOpen={isWebhookModalOpen}
+          onClose={() => setIsWebhookModalOpen(false)}
+        />
+
+        {/* DEFCON Threat Level Inspector Modal */}
+        <DefconInspectorModal
+          isOpen={isDefconModalOpen}
+          onClose={() => setIsDefconModalOpen(false)}
+          currentDefcon={data?.meta?.defconLevel || 5}
+          onSetDefcon={handleSetDefcon}
+          activeIncidents={data?.meta?.activeIncidentCount || 0}
+        />
+
+        {/* Data Provenance & Audit Trail Inspector Modal */}
+        <DataProvenanceModal
+          isOpen={isProvenanceModalOpen}
+          onClose={() => setIsProvenanceModalOpen(false)}
+          data={data}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col relative pb-8">
       {/* CRT Scanline & Vignette Effect Overlays */}
@@ -384,6 +585,9 @@ export default function App() {
         setZoomScale={setZoomScale}
         boxHeight={boxHeight}
         setBoxHeight={setBoxHeight}
+        uiMode={uiMode}
+        setUiMode={setUiMode}
+        onOpenMobileSimulator={() => setIsMobileSimulatorOpen(true)}
       />
 
       {/* Command Center Navigation & Global Search Bar */}
@@ -629,6 +833,24 @@ export default function App() {
         isOpen={isProvenanceModalOpen}
         onClose={() => setIsProvenanceModalOpen(false)}
         data={data}
+      />
+
+      {/* Mobile Native Bottom Navigation Bar */}
+      <MobileBottomNav
+        activeTab={activeNavTab}
+        setActiveTab={setActiveNavTab}
+        outagesCount={affectedServicesCount}
+        attacksCount={(data.cyberThreats?.ddosAttacks || []).length}
+        onOpenTerminal={() => setIsTerminalOpen(true)}
+        onOpenMobileSimulator={() => setIsMobileSimulatorOpen(true)}
+        uiMode={uiMode}
+        setUiMode={setUiMode}
+      />
+
+      {/* Mobile Device Emulator & Real Phone QR Lab */}
+      <MobileAppSimulator
+        isOpen={isMobileSimulatorOpen}
+        onClose={() => setIsMobileSimulatorOpen(false)}
       />
 
     </div>

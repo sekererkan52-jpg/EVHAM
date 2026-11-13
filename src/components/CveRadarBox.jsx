@@ -11,10 +11,12 @@ export default function CveRadarBox({ cves = [], cisaAdvisories = [], heightClas
 
   const sortedCves = [...effectiveCves].sort((a, b) => {
     if (sortBy === 'SCORE') {
-      return (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0);
+      const scoreA = parseFloat(a.score ?? a.cvssScore) || 0;
+      const scoreB = parseFloat(b.score ?? b.cvssScore) || 0;
+      return scoreB - scoreA;
     }
     if (sortBy === 'ID') {
-      return b.id.localeCompare(a.id);
+      return (b.id || '').localeCompare(a.id || '');
     }
     return 0;
   });
@@ -131,16 +133,16 @@ export default function CveRadarBox({ cves = [], cisaAdvisories = [], heightClas
                 {/* Score Pill */}
                 <div className="px-2 py-0.5 rounded border border-red-500/80 bg-red-950/60 text-red-300 text-[10px] font-mono font-bold flex items-center gap-1 shadow-[0_0_8px_rgba(255,42,85,0.4)]">
                   <ShieldAlert className="w-3 h-3 text-red-400" />
-                  <span>CVSS {cve.score}</span>
+                  <span>CVSS {cve.score ?? cve.cvssScore ?? '9.0+'}</span>
                 </div>
               </div>
 
               {/* Title & Desc */}
               <div className="text-xs font-semibold text-[var(--text-main)] font-mono">
-                {language === 'TR' ? (cve.turkishTitle || cve.title) : cve.title}
+                {language === 'TR' ? (cve.turkishTitle || cve.titleTr || cve.title) : cve.title}
               </div>
               <p className="text-[11px] text-[var(--text-muted)] font-mono line-clamp-2 bg-black/30 p-1.5 rounded border border-[var(--border-color)]/40 break-words">
-                {language === 'TR' ? (cve.turkishDescription || cve.description) : cve.description}
+                {language === 'TR' ? (cve.turkishDescription || cve.descriptionTr || cve.description) : cve.description}
               </p>
 
               {/* Footer Metrics */}
