@@ -96,9 +96,15 @@ export default function ModernPortalView({
   const incidentList = data?.incidentLogs || [];
   const effectiveIncidents = allIncidents && allIncidents.length > 0 ? allIncidents : incidentList;
 
-  const topAttack = ddosList[0] || { peakBandwidth: '1.42 Tbps', vector: 'SYN Flood' };
-  const criticalCves = cveList.filter(c => (c.cvssScore && c.cvssScore >= 9.0) || c.severity === 'CRITICAL');
+  const topAttack = ddosList[0] || null;
+  const criticalCves = cveList.filter(c => (c.score && c.score >= 9.0) || (c.cvssScore && c.cvssScore >= 9.0) || c.severity === 'CRITICAL');
   const trOutages = ispList.filter(i => i.status !== 'OPERATIONAL').length + serviceList.filter(s => s.status !== 'OPERATIONAL').length;
+  const totalMonitoredInfra = ispList.length + serviceList.length;
+  const operationalInfra = ispList.filter(i => i.status === 'OPERATIONAL').length + serviceList.filter(s => s.status === 'OPERATIONAL').length;
+  const infraHealthPct = totalMonitoredInfra > 0 ? Math.round((operationalInfra / totalMonitoredInfra) * 100) : 0;
+  const healthySources = meta.healthySourcesCount ?? (data?.sourcesHealth || []).filter(s => s.status === 'HEALTHY').length;
+  const totalSources = meta.totalSourcesCount ?? (data?.sourcesHealth || []).length;
+  const sourceHealthPct = totalSources > 0 ? Math.round((healthySources / totalSources) * 100) : 0;
 
   // Real-time Search Query Filter
   const query = (searchQuery || '').trim().toLowerCase();
@@ -120,6 +126,7 @@ export default function ModernPortalView({
     ).slice(0, 3);
     const matchedIsps = (ispList || []).filter(i =>
       (i.name && i.name.toLowerCase().includes(query)) ||
+      (i.asNumber && i.asNumber.toLowerCase().includes(query)) ||
       (i.asn && i.asn.toLowerCase().includes(query))
     ).slice(0, 3);
 
@@ -230,6 +237,32 @@ export default function ModernPortalView({
             >
               <Smartphone className="w-3.5 h-3.5 text-purple-400" />
               <span>MOBİL APP</span>
+            </button>
+
+            {/* Provenance / Data Sources Inspector */}
+            <button
+              onClick={() => {
+                playKeyClick();
+                onOpenProvenanceModal && onOpenProvenanceModal();
+              }}
+              title="Veri Kaynakları Kökeni ve Denetim İzi"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 text-slate-300 hover:text-white text-xs font-mono transition-all"
+            >
+              <Database className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden xl:inline">KAYNAKLAR</span>
+            </button>
+
+            {/* Webhook Settings */}
+            <button
+              onClick={() => {
+                playKeyClick();
+                onOpenWebhookModal && onOpenWebhookModal();
+              }}
+              title="Webhook & Telegram Bildirim Ayarları"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 text-slate-300 hover:text-white text-xs font-mono transition-all"
+            >
+              <Bell className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden xl:inline">WEBHOOK</span>
             </button>
 
             {/* SITREP Download */}
@@ -439,24 +472,24 @@ export default function ModernPortalView({
               <Flame className="w-4 h-4 text-rose-500 animate-pulse" />
             </div>
             <div className="text-2xl font-black text-rose-400 font-mono tracking-tight">
-              {topAttack.peakBandwidth || '1.42 Tbps'}
+              {topAttack?.peakBandwidth || 'Ölçüm yok'}
             </div>
             <p className="text-xs text-slate-400 mt-1 truncate">
-              {topAttack.vector || 'SYN / ACK Flood'}
+              {topAttack ? `${topAttack.vector}${topAttack.isSimulated ? ' (Simülasyon)' : ''}` : 'Aktif vektör yok'}
             </p>
           </div>
 
-          {/* Card 2: National Backbone Traffic */}
+          {/* Card 2: Active Intelligence Stream */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900/90 to-slate-950/90 border border-slate-800 hover:border-cyan-500/30 transition-all shadow-xl">
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-2">
-              <span>TR OMURGA TRAFİĞİ</span>
+              <span>TOPLAM OLAY & HABER</span>
               <TrendingUp className="w-4 h-4 text-cyan-400" />
             </div>
             <div className="text-2xl font-black text-cyan-400 font-mono tracking-tight">
-              5.12 Tbps
+              {effectiveIncidents.length} OLAY
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              15 Bölgesel POP • 412 Mpps
+              {(data?.news || []).length} Haber • {ddosList.length} Vektör
             </p>
           </div>
 
@@ -474,31 +507,31 @@ export default function ModernPortalView({
             </p>
           </div>
 
-          {/* Card 4: National ISP Health */}
+          {/* Card 4: National ISP & Cloud Health */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900/90 to-slate-950/90 border border-slate-800 hover:border-cyan-500/30 transition-all shadow-xl">
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-2">
               <span>İSS & BULUT SAĞLIĞI</span>
               <Wifi className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="text-2xl font-black text-emerald-400 font-mono tracking-tight">
-              %99.98 BGP
+              {totalMonitoredInfra > 0 ? `%${infraHealthPct} AKTİF` : 'Ölçüm yok'}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              TT, Turkcell, Vodafone Aktif
+              {operationalInfra}/{totalMonitoredInfra} Servis Operasyonel
             </p>
           </div>
 
-          {/* Card 5: Self-Healing Autonomous Engine */}
+          {/* Card 5: Collector & Source Resilience */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900/90 to-slate-950/90 border border-slate-800 hover:border-cyan-500/30 transition-all shadow-xl sm:col-span-2 lg:col-span-1">
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono mb-2">
-              <span>OTONOM KURTARMA</span>
+              <span>KAYNAK DAYANIKLILIĞI</span>
               <CheckCircle2 className="w-4 h-4 text-blue-400" />
             </div>
             <div className="text-2xl font-black text-blue-400 font-mono tracking-tight">
-              %100 SAĞLIKLI
+              {totalSources > 0 ? `%${sourceHealthPct} SAĞLIKLI` : 'Bekleniyor'}
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              10 Veri Kaynağı Yayında
+              {healthySources}/{totalSources} Veri Kaynağı Yayında
             </p>
           </div>
 

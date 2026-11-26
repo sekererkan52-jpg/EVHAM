@@ -1,72 +1,17 @@
 import express from 'express';
 import cors from 'cors';
+import axios from 'axios';
 import { fetchAllNews } from '../server/sources/newsFetcher.js';
 import { getCyberThreatData } from '../server/sources/cyberThreatFetcher.js';
 import { fetchAllServiceStatuses } from '../server/sources/serviceStatusFetcher.js';
 import { fetchAllIspStatuses } from '../server/sources/ispStatusFetcher.js';
 import { selfHealingEngine } from '../server/services/selfHealingService.js';
+import { getFullTelemetrySnapshot, performSafeOsintLookup } from '../server/services/telemetryService.js';
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-
-async function getFullTelemetrySnapshot(force = false) {
-  const [newsRes, threatsRes, servicesRes, ispsRes] = await Promise.allSettled([
-    fetchAllNews(force),
-    getCyberThreatData(force),
-    fetchAllServiceStatuses(force),
-    fetchAllIspStatuses(force)
-  ]);
-
-  const news = newsRes.status === 'fulfilled' && Array.isArray(newsRes.value) && newsRes.value.length > 0
-    ? newsRes.value 
-    : [];
-
-  const threats = threatsRes.status === 'fulfilled' && threatsRes.value
-    ? threatsRes.value 
-    : { ddosAttacks: [], cves: [], cisaAdvisories: [], leakReports: [] };
-
-  const services = servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value) && servicesRes.value.length > 0
-    ? servicesRes.value 
-    : [];
-
-  const isps = ispsRes.status === 'fulfilled' && Array.isArray(ispsRes.value) && ispsRes.value.length > 0
-    ? ispsRes.value 
-    : [];
-
-  const sources = selfHealingEngine.getAllSources();
-  const incidents = selfHealingEngine.incidentLogs;
-
-  let criticalCount = 0;
-  (threats.ddosAttacks || []).forEach(a => { if (a.severity === 'CRITICAL_VOLUMETRIC' || a.severity === 'DEFCON-1' || a.severity === 'CRITICAL') criticalCount++; });
-  (threats.leakReports || []).forEach(l => { if (l.severity === 'KRİTİK' || l.severity === 'CRITICAL') criticalCount++; });
-  services.forEach(s => { if (s.status === 'MAJOR_OUTAGE') criticalCount += 2; });
-  isps.forEach(i => { if (i.status === 'MAJOR_OUTAGE' || i.status === 'PARTIAL_OUTAGE') criticalCount++; });
-
-  let defcon = 5;
-  if (criticalCount >= 6) defcon = 1;
-  else if (criticalCount >= 4) defcon = 2;
-  else if (criticalCount >= 2) defcon = 3;
-  else if (criticalCount >= 1) defcon = 4;
-
-  return {
-    meta: {
-      appName: 'EVHAM // Cyber & Outage Terminal',
-      defconLevel: defcon,
-      serverTime: new Date().toISOString(),
-      activeIncidentCount: criticalCount,
-      healthySourcesCount: sources.filter(s => s.status === 'HEALTHY').length,
-      totalSourcesCount: sources.length
-    },
-    news,
-    cyberThreats: threats,
-    globalServices: services,
-    ispStatuses: isps,
-    sourcesHealth: sources,
-    incidentLogs: incidents
-  };
-}
 
 app.get('/api/status', async (req, res) => {
   try {
@@ -75,14 +20,19 @@ app.get('/api/status', async (req, res) => {
     res.json(snapshot);
   } catch (err) {
     console.error('Error in /api/status:', err);
-    res.status(200).json({
-      meta: { appName: 'EVHAM', defconLevel: 3, serverTime: new Date().toISOString(), activeIncidentCount: 0, healthySourcesCount: 5, totalSourcesCount: 5 },
-      news: [],
-      cyberThreats: { ddosAttacks: [], cves: [], cisaAdvisories: [], leakReports: [] },
-      globalServices: [],
-      ispStatuses: [],
-      sourcesHealth: [],
-      incidentLogs: []
+    res.status(503).json({
+      error: err.message || 'Telemetri servisi geçici olarak yanıt vermiyor',
+      meta: {
+        appName: 'EVHAM // Cyber & Outage Terminal',
+        defconLevel: 5,
+        defconReasons: ['API hatası — canlı ölçüm alınamadı'],
+        serverTime: new Date().toISOString(),
+        fetchedAt: null,
+        isError: true,
+        activeIncidentCount: 0,
+        healthySourcesCount: 0,
+        totalSourcesCount: selfHealingEngine.getAllSources().length
+      }
     });
   }
 });
@@ -133,7 +83,13 @@ app.get('/api/sources', (req, res) => {
 app.post('/api/sources/:id/heal', async (req, res) => {
   const { id } = req.params;
   try {
-    const result = await selfHealingEngine.manualHeal(id, async () => {
+    const result = await selfHealingEngine.manualHeal(id, async (url) => {
+      const checkRes = await axios.get(url, {
+        timeout: 5000,
+        headers: { 'User-Agent': 'EVHAM-HealthCheck/2.0' },
+        validateStatus: () => true
+      });
+      if (checkRes.status >= 500) throw new Error(`HTTP ${checkRes.status}`);
       return true;
     });
     res.json(result);
@@ -142,22 +98,37 @@ app.post('/api/sources/:id/heal', async (req, res) => {
   }
 });
 
+app.get('/api/tools/lookup', async (req, res) => {
+  try {
+    const result = await performSafeOsintLookup({
+      type: req.query.type,
+      query: req.query.q,
+      clientIp: req.headers['x-forwarded-for'] || req.ip || 'vercel'
+    });
+    res.json({ success: true, data: result });
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ success: false, error: err.message });
+  }
+});
+
 app.post('/api/simulate-threat', async (req, res) => {
   const testAttack = {
     id: `SIM-ATK-${Date.now()}`,
     timestamp: new Date().toISOString(),
-    originCountry: 'Anonymous Botnet Swarm',
+    originCountry: 'Darknet Botnet (Simülasyon)',
     originCode: 'XX',
     originFlag: '🏴‍☠️',
-    targetCountry: 'Türkiye (Ulusal Omurga)',
+    targetCountry: 'Türkiye (Ulusal DNS & Finans)',
     targetCode: 'TR',
     targetFlag: '🇹🇷',
     isTurkishTarget: true,
+    isSimulated: true,
     vector: 'Massive Volumetric Multi-Vector SYN/UDP Flood',
-    targetSector: 'Kritik Finans & Telekom Portalları (BTK/USOM)',
-    peakBandwidth: '1.68 Tbps (RECORD LEVEL)',
-    packetRate: '380.2 Mpps',
+    targetSector: 'Kritik Telekom & Finans Omurgası',
+    peakBandwidth: '1.42 Tbps (TEST SİMÜLASYONU)',
+    packetRate: '320.5 Mpps',
     severity: 'DEFCON-1',
+    severityLabel: 'KRİTİK HACİM (TEST)',
     status: 'ACTIVE_ONGOING'
   };
 

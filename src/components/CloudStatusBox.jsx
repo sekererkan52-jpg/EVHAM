@@ -153,8 +153,8 @@ export default function CloudStatusBox({ services = [], heightClass = 'h-[520px]
 
                 {/* Latency badge */}
                 <div className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/60 border border-[var(--border-color)] text-[var(--text-muted)] flex items-center gap-1 min-w-[70px] justify-center">
-                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${svc.latencyMs < 200 ? 'bg-emerald-400' : svc.latencyMs < 500 ? 'bg-yellow-400' : 'bg-red-400'}`} />
-                  <span>{svc.latencyMs} ms</span>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${svc.latencyMs == null ? 'bg-gray-500' : svc.latencyMs < 200 ? 'bg-emerald-400' : svc.latencyMs < 500 ? 'bg-yellow-400' : 'bg-red-400'}`} />
+                  <span>{svc.latencyMs != null ? `${svc.latencyMs} ms` : 'Ölçüm yok'}</span>
                 </div>
 
                 {/* Status Badge */}

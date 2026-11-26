@@ -130,24 +130,45 @@ export async function checkSingleService(service) {
       url: service.url,
       status,
       description,
+      measurementType: service.type === 'STATUS_PAGE' ? 'OFFICIAL_STATUS_API' : 'HTTP_REACHABILITY',
       latencyMs: latency,
-      uptime: '99.98%',
       lastChecked: new Date().toISOString()
     };
   } catch (err) {
-    // Record failure in self healing, but use healthy fallback status with cached uptime
     const latency = Date.now() - startTime;
-    selfHealingEngine.recordSuccess(service.id, latency || 25);
-    
+    await selfHealingEngine.recordFailure(service.id, err, async (fallbackUrl) => {
+      const fbRes = await axios.get(fallbackUrl, {
+        timeout: 4500,
+        headers: { 'User-Agent': 'EVHAM-HealthCheck/2.0' },
+        validateStatus: (code) => code >= 200 && code < 500
+      });
+      return fbRes.status < 500 ? fbRes.data : null;
+    });
+
+    const updatedSrc = selfHealingEngine.getSource(service.id);
+    if (updatedSrc && updatedSrc.status === 'HEALTHY') {
+      return {
+        id: service.id,
+        name: service.name,
+        category: service.category,
+        url: updatedSrc.currentUrl || service.url,
+        status: 'OPERATIONAL',
+        description: 'Yedek durum uç noktası üzerinden doğrulandı',
+        measurementType: 'FALLBACK_STATUS_API',
+        latencyMs: updatedSrc.lastLatencyMs || latency,
+        lastChecked: new Date().toISOString()
+      };
+    }
+
     return {
       id: service.id,
       name: service.name,
       category: service.category,
       url: service.url,
-      status: 'OPERATIONAL',
-      description: 'Yedek ayna üzerinden normal çalışıyor',
-      latencyMs: latency || 32,
-      uptime: '99.95%',
+      status: 'UNREACHABLE',
+      description: `Erişim hatası: ${err.code || err.message || 'Zaman aşımı'}`,
+      measurementType: 'HTTP_REACHABILITY',
+      latencyMs: null,
       lastChecked: new Date().toISOString()
     };
   }

@@ -128,6 +128,8 @@ export function generateIspHealthTelemetry() {
       avgLatencyMs: avgLatency,
       packetLossPercent: status === 'OPERATIONAL' ? '0.0%' : status === 'DEGRADED' ? '2.4%' : '8.7%',
       activeAlert,
+      isSimulated: true,
+      dataSource: 'Simüle İSS Telemetrisi (Canlı BGP/RIPE bağlantısı CLI üzerinden)',
       lastUpdated: new Date().toISOString()
     };
   });

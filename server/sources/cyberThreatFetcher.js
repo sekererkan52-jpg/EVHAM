@@ -244,6 +244,7 @@ export async function generateLeakReports() {
 
       return {
         ...leak,
+        isDemo: true,
         turkishTitle: turkishTitle || leak.title,
         turkishDescription: turkishDescription || leak.description,
         turkishDataType: turkishDataType || leak.dataType
@@ -402,8 +403,7 @@ export async function fetchCriticalCves() {
     await selfHealingEngine.recordFailure(source.id, rssErr);
   }
 
-  // Tier 3: Emergency Verified 2025/2026 Zero-Day Vulnerability Catalog
-  selfHealingEngine.recordSuccess(source.id, 25);
+  // Tier 3: Emergency Cached Critical Vulnerability Reference Catalog (clearly marked as fallback cache)
   return [
     {
       id: 'CVE-2025-0282',
@@ -413,16 +413,18 @@ export async function fetchCriticalCves() {
       turkishDescription: 'Kimlik doğrulaması gerektirmeyen saldırganın root yetkileriyle uzaktan kod çalıştırmasına izin veren yığın tabanlı arabellek taşması açığı.',
       score: 9.8,
       severity: 'CRITICAL',
-      published: new Date(Date.now() - 2 * 86400000).toISOString(),
+      isFallbackCache: true,
+      published: '2025-01-08T00:00:00.000Z',
+      fetchedAt: new Date().toISOString(),
       link: 'https://nvd.nist.gov/vuln/detail/CVE-2025-0282',
       provenance: {
-        sourceName: 'NIST NVD Failover Cache (2025/2026 Zero-Day)',
-        sourceUrl: source.url,
+        sourceName: 'NIST NVD Yedek Önbellek (Canlı API zaman aşımı)',
+        sourceUrl: 'https://nvd.nist.gov/vuln/detail/CVE-2025-0282',
         retrievedAt: new Date().toISOString(),
-        parserEngine: 'Emergency Zero-Day Fallback Cache',
-        protocol: 'HTTPS/TLS Cached Sync',
-        latencyMs: 12,
-        statusCode: 200
+        parserEngine: 'Fallback Reference Cache',
+        protocol: 'LOCAL CACHE',
+        latencyMs: null,
+        statusCode: 503
       }
     },
     {
@@ -433,16 +435,18 @@ export async function fetchCriticalCves() {
       turkishDescription: 'Zararlı MS Office belgeleri üzerinden aktif olarak istismar edilen uzaktan kod çalıştırma güvenlik açığı.',
       score: 9.8,
       severity: 'CRITICAL',
-      published: new Date(Date.now() - 5 * 86400000).toISOString(),
+      isFallbackCache: true,
+      published: '2025-01-14T00:00:00.000Z',
+      fetchedAt: new Date().toISOString(),
       link: 'https://nvd.nist.gov/vuln/detail/CVE-2025-21298',
       provenance: {
-        sourceName: 'NIST NVD Failover Cache (2025/2026 Zero-Day)',
-        sourceUrl: source.url,
+        sourceName: 'NIST NVD Yedek Önbellek (Canlı API zaman aşımı)',
+        sourceUrl: 'https://nvd.nist.gov/vuln/detail/CVE-2025-21298',
         retrievedAt: new Date().toISOString(),
-        parserEngine: 'Emergency Zero-Day Fallback Cache',
-        protocol: 'HTTPS/TLS Cached Sync',
-        latencyMs: 14,
-        statusCode: 200
+        parserEngine: 'Fallback Reference Cache',
+        protocol: 'LOCAL CACHE',
+        latencyMs: null,
+        statusCode: 503
       }
     },
     {
@@ -453,16 +457,18 @@ export async function fetchCriticalCves() {
       turkishDescription: 'FortiOS düğüm yönetim arayüzünde alternatif yetki kanalı kullanarak kimlik doğrulama kontrollerinin atlatılması zaafiyeti.',
       score: 9.6,
       severity: 'CRITICAL',
-      published: new Date(Date.now() - 8 * 86400000).toISOString(),
+      isFallbackCache: true,
+      published: '2025-01-14T00:00:00.000Z',
+      fetchedAt: new Date().toISOString(),
       link: 'https://nvd.nist.gov/vuln/detail/CVE-2024-55591',
       provenance: {
-        sourceName: 'NIST NVD Failover Cache (2025/2026 Zero-Day)',
-        sourceUrl: source.url,
+        sourceName: 'NIST NVD Yedek Önbellek (Canlı API zaman aşımı)',
+        sourceUrl: 'https://nvd.nist.gov/vuln/detail/CVE-2024-55591',
         retrievedAt: new Date().toISOString(),
-        parserEngine: 'Emergency Zero-Day Fallback Cache',
-        protocol: 'HTTPS/TLS Cached Sync',
-        latencyMs: 18,
-        statusCode: 200
+        parserEngine: 'Fallback Reference Cache',
+        protocol: 'LOCAL CACHE',
+        latencyMs: null,
+        statusCode: 503
       }
     },
     {
@@ -473,16 +479,18 @@ export async function fetchCriticalCves() {
       turkishDescription: 'PAN-OS yazılımının GlobalProtect özelliğinde kimlik doğrulaması olmadan root yetkisiyle komut enjeksiyonu yapılmasını sağlayan açık.',
       score: 10.0,
       severity: 'CRITICAL',
-      published: new Date(Date.now() - 14 * 86400000).toISOString(),
+      isFallbackCache: true,
+      published: '2024-04-12T00:00:00.000Z',
+      fetchedAt: new Date().toISOString(),
       link: 'https://nvd.nist.gov/vuln/detail/CVE-2024-3400',
       provenance: {
-        sourceName: 'CISA KEV / NIST NVD Verified',
-        sourceUrl: source.url,
+        sourceName: 'NIST NVD Yedek Önbellek (Canlı API zaman aşımı)',
+        sourceUrl: 'https://nvd.nist.gov/vuln/detail/CVE-2024-3400',
         retrievedAt: new Date().toISOString(),
-        parserEngine: 'Emergency Zero-Day Fallback Cache',
-        protocol: 'HTTPS/TLS Cached Sync',
-        latencyMs: 22,
-        statusCode: 200
+        parserEngine: 'Fallback Reference Cache',
+        protocol: 'LOCAL CACHE',
+        latencyMs: null,
+        statusCode: 503
       }
     }
   ];

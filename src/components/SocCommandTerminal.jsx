@@ -50,15 +50,59 @@ export default function SocCommandTerminal({ isOpen, onClose, data, inlineMode =
           type: 'RESPONSE',
           text: `KULLANILABİLİR KOMUTLAR:
   • help                : Komut listesini gösterir
-  • ping <host>         : Hedef sunucuya canlı gecikme (latency) ölçümü yapar
-  • whois <domain>      : Domain ve sunucu kayıtlarını inceler
-  • asn <as_numarası>   : Otonom Sistem Numarası (örn: asn AS9121, asn AS34984) sorgular
-  • threat-check <ip>   : IP / Domain itibar ve siber tehdit skorunu hesaplar
+  • status              : Anlık DEFCON, kaynak sağlığı ve servis özetini gösterir
+  • threats             : Aktif DDoS telemetri akışını listeler
+  • cve [id]            : Kritik CVE kayıtlarını listeler veya CVE ID ile arar
+  • asn <as_numarası>   : CANLI RIPEstat API ile ASN ve BGP prefix sorgusu (örn: asn AS9121)
+  • whois <domain>      : CANLI RDAP API ile alan adı kaydı sorgusu (örn: whois github.com)
+  • ping <host>         : Simüle gecikme probu (tarayıcıda doğrudan ICMP yoktur)
+  • threat-check <ip>   : Yerel sezgisel (heuristik) itibar değerlendirmesi
   • sitrep              : Anlık DEFCON ve İstihbarat Durum Raporunu ekrana döker
   • clear               : Terminal ekranını temizler
   • exit                : Terminali kapatır`
         });
         break;
+
+      case 'status': {
+        const healthy = data?.meta?.healthySourcesCount ?? 0;
+        const total = data?.meta?.totalSourcesCount ?? 0;
+        const reasons = (data?.meta?.defconReasons || []).join('; ') || 'Bilgi yok';
+        newHistory.push({
+          type: 'SUCCESS',
+          text: `SİSTEM DURUMU:
+DEFCON Seviyesi: DEFCON ${data?.meta?.defconLevel || 5}
+Gerekçe: ${reasons}
+Kaynak Sağlığı: ${healthy}/${total} Sağlıklı
+Bulut Servisleri: ${(data?.globalServices || []).filter(s => s.status === 'OPERATIONAL').length}/${(data?.globalServices || []).length} Operasyonel
+Son Güncelleme: ${data?.meta?.fetchedAt || data?.meta?.serverTime || 'Bilinmiyor'}`
+        });
+        break;
+      }
+
+      case 'threats': {
+        const attacks = (data?.cyberThreats?.ddosAttacks || []).slice(0, 6);
+        if (attacks.length === 0) {
+          newHistory.push({ type: 'INFO', text: 'Aktif DDoS telemetri kaydı bulunamadı.' });
+        } else {
+          const lines = attacks.map((a, i) => `  [${i + 1}] ${a.originCountry} -> ${a.targetCountry} | ${a.peakBandwidth} | ${a.vector}${a.isSimulated ? ' [SİMÜLASYON]' : ''}`);
+          newHistory.push({ type: 'WARNING', text: `DDOS TELEMETRİ AKIŞI (${attacks.length} kayıt):\n${lines.join('\n')}` });
+        }
+        break;
+      }
+
+      case 'cve': {
+        const cves = data?.cyberThreats?.cves || [];
+        const matched = arg
+          ? cves.filter(c => (c.id || '').toLowerCase().includes(arg.toLowerCase()) || (c.title || '').toLowerCase().includes(arg.toLowerCase()))
+          : cves.slice(0, 5);
+        if (matched.length === 0) {
+          newHistory.push({ type: 'WARNING', text: `CVE eşleşmesi bulunamadı${arg ? `: "${arg}"` : ''}.` });
+        } else {
+          const lines = matched.map(c => `  • ${c.id} (CVSS ${c.score ?? '?'}) — ${c.turkishTitle || c.title}`);
+          newHistory.push({ type: 'INFO', text: `KRİTİK CVE RADARI:\n${lines.join('\n')}` });
+        }
+        break;
+      }
 
       case 'clear':
         setHistory([]);
@@ -85,42 +129,79 @@ export default function SocCommandTerminal({ isOpen, onClose, data, inlineMode =
         }
         break;
 
-      case 'asn':
-        const cleanAsn = arg.toUpperCase();
-        if (ASN_DATABASE[cleanAsn]) {
-          const info = ASN_DATABASE[cleanAsn];
-          newHistory.push({
-            type: 'SUCCESS',
-            text: `ASN SORGULANDI: ${cleanAsn}
-Organizasyon: ${info.name}
-Ülke: ${info.country}
-Prefix Kapasitesi: ${info.prefixCount}
-Altyapı Tipi: ${info.type}
-BGP Durumu: ACTIVE & ROUTING NORMAL`
-          });
-        } else {
-          newHistory.push({
-            type: 'WARNING',
-            text: `ASN Bilgisi: ${cleanAsn} sistemde kayıtlı. BGP rotası doğrulanıyor... (Örnek: AS9121, AS34984, AS12735, AS15897, AS13335)`
-          });
-        }
-        break;
-
-      case 'whois':
+      case 'asn': {
         if (!arg) {
-          newHistory.push({ type: 'ERROR', text: 'Kullanım: whois <domain> (örn: whois btk.gov.tr)' });
-        } else {
-          newHistory.push({
-            type: 'INFO',
-            text: `WHOIS QUERY: ${arg}
-Domain Name: ${arg.toUpperCase()}
-Registrar: TRABIS / Ulusal Kayıt Otoritesi
-Status: ACTIVE / SECURE DNSSEC ENABLED
-Nameservers: ns1.${arg}, ns2.${arg}
-Registrant Country: TR`
-          });
+          newHistory.push({ type: 'ERROR', text: 'Kullanım: asn <AS_NUMARASI> (örn: asn AS9121)' });
+          break;
         }
-        break;
+        const cleanAsn = arg.toUpperCase();
+        newHistory.push({ type: 'INFO', text: `RIPEstat CANLI SORGUSU BAŞLATILIYOR: ${cleanAsn} ...` });
+        setHistory(newHistory);
+        setInput('');
+        try {
+          const res = await fetch(`/api/tools/lookup?type=asn&q=${encodeURIComponent(cleanAsn)}`);
+          const json = await res.json();
+          if (res.ok && json.success && json.data) {
+            const d = json.data;
+            playPing();
+            setHistory(prev => [...prev, {
+              type: 'SUCCESS',
+              text: `[CANLI RIPEstat] ${d.asn}
+Kuruluş: ${d.holder}
+Duyurulan IPv4 Prefix: ${d.v4Prefixes ?? 'Ölçüm yok'} | IPv6 Prefix: ${d.v6Prefixes ?? 'Ölçüm yok'}
+RIS BGP Görünürlük (v4): ${d.risPeersSeeingV4 != null ? `${d.risPeersSeeingV4}/${d.risPeersTotalV4} peer` : 'Ölçüm yok'}
+Komşu AS Sayısı: ${d.neighbours ?? 'Ölçüm yok'}
+Kaynak: ${d.sourceUrl}`
+            }]);
+          } else {
+            throw new Error(json.error || 'Sorgu başarısız');
+          }
+        } catch (err) {
+          const localInfo = ASN_DATABASE[cleanAsn];
+          setHistory(prev => [...prev, {
+            type: 'WARNING',
+            text: localInfo
+              ? `[YEREL REFERANS — Canlı RIPEstat erişilemedi: ${err.message}]\nASN: ${cleanAsn} — ${localInfo.name} (${localInfo.country}, ${localInfo.type})`
+              : `RIPEstat sorgu hatası: ${err.message}`
+          }]);
+        }
+        return;
+      }
+
+      case 'whois': {
+        if (!arg) {
+          newHistory.push({ type: 'ERROR', text: 'Kullanım: whois <domain> (örn: whois github.com)' });
+          break;
+        }
+        newHistory.push({ type: 'INFO', text: `RDAP CANLI WHOIS SORGUSU BAŞLATILIYOR: ${arg} ...` });
+        setHistory(newHistory);
+        setInput('');
+        try {
+          const res = await fetch(`/api/tools/lookup?type=whois&q=${encodeURIComponent(arg)}`);
+          const json = await res.json();
+          if (res.ok && json.success && json.data) {
+            const d = json.data;
+            playPing();
+            setHistory(prev => [...prev, {
+              type: 'SUCCESS',
+              text: `[CANLI RDAP] ${d.domain}
+Kayıt Kuruluşu (Registrar): ${d.registrar}
+Durum: ${(d.statuses || []).join(', ') || 'Bilinmiyor'}
+Nameservers: ${(d.nameservers || []).join(', ') || 'Bilinmiyor'}
+Kayıt Tarihi: ${d.registrationDate || 'Bilinmiyor'} | Bitiş: ${d.expirationDate || 'Bilinmiyor'}
+Kaynak: ${d.sourceUrl}`
+            }]);
+          } else {
+            throw new Error(json.error || 'RDAP kaydı bulunamadı');
+          }
+        } catch (err) {
+          setHistory(prev => [...prev, {
+            type: 'ERROR',
+            text: `RDAP WHOIS sorgusu başarısız (${arg}): ${err.message}`
+          }]);
+        }
+        return;
+      }
 
       case 'threat-check':
         if (!arg) {

@@ -177,7 +177,7 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
             ))}
           </div>
 
-          {['ALL', 'DEFCON-3', 'CRITICAL', 'TR'].map(sev => (
+          {['ALL', 'DEFCON-1', 'CRITICAL', 'TR'].map(sev => (
             <button
               key={sev}
               onClick={() => {
@@ -209,14 +209,16 @@ export default function GlobalThreatMapBox({ attacks = [], onSelectAttack, heigh
             <Zap className="w-3 h-3 text-yellow-400" />
             <span className="text-[var(--text-muted)]">Zirve Hacim:</span>
             <span className="font-bold text-yellow-300">
-              {sortedForDisplay.length > 0 ? sortedForDisplay[0].peakBandwidth : '1.42 Tbps'}
+              {sortedForDisplay.length > 0 ? sortedForDisplay[0].peakBandwidth : 'Ölçüm yok'}
             </span>
           </div>
           <span className="text-[var(--text-muted)]">|</span>
           <div className="hidden sm:flex items-center gap-1">
             <Radio className="w-3 h-3 text-cyan-400" />
-            <span className="text-[var(--text-muted)]">Anycast Bal Küpü:</span>
-            <span className="font-bold text-emerald-400">92 SENSÖR AKTİF</span>
+            <span className="text-[var(--text-muted)]">Veri Kaynağı:</span>
+            <span className="font-bold text-amber-300">
+              {sortedForDisplay.some(a => a.isSimulated) ? 'SİMÜLASYON RADARI' : 'CANLI TELEMETRİ'}
+            </span>
           </div>
         </div>
 

@@ -40,7 +40,8 @@ export default function DefconInspectorModal({
   onClose, 
   currentDefcon = 5, 
   onSetDefcon, 
-  activeIncidents = 0 
+  activeIncidents = 0,
+  defconReasons = []
 }) {
   if (!isOpen) return null;
 
@@ -96,6 +97,15 @@ export default function DefconInspectorModal({
           <p className="text-[var(--text-muted)] leading-relaxed text-[11px]">
             DEFCON seviyesini doğrudan değiştirebilir veya alarmları sıfırlayabilirsiniz. Seçtiğiniz seviye anında tüm panellere yansır:
           </p>
+
+          {Array.isArray(defconReasons) && defconReasons.length > 0 && (
+            <div className="bg-black/50 p-2.5 rounded border border-cyan-900/50 space-y-1 text-[11px]">
+              <div className="text-cyan-400 font-bold text-[10px]">HESAPLAMA GEREKÇELERİ:</div>
+              {defconReasons.map((reason, idx) => (
+                <div key={idx} className="text-gray-300">• {reason}</div>
+              ))}
+            </div>
+          )}
 
           {/* List of all DEFCON Levels */}
           <div className="space-y-2">

@@ -44,10 +44,10 @@ function DataProvenanceModalInner({ isOpen, onClose, data }) {
   const records = [];
 
   // News provenance
-  safeData.news.forEach(n => {
+  safeData.news.forEach((n, idx) => {
     if (!n) return;
     records.push({
-      id: n.id || `news-${Math.random()}`,
+      id: n.id || `news-${idx}`,
       title: safeStr(n.turkishTitle || n.title, 'Haber Başlığı'),
       category: 'HABER AKIŞI',
       categoryIcon: '📰',
@@ -65,10 +65,10 @@ function DataProvenanceModalInner({ isOpen, onClose, data }) {
   });
 
   // Cyber Threats / DDoS provenance
-  safeData.cyberThreats.ddosAttacks.forEach(atk => {
+  safeData.cyberThreats.ddosAttacks.forEach((atk, idx) => {
     if (!atk) return;
     records.push({
-      id: atk.id || `atk-${Math.random()}`,
+      id: atk.id || `atk-${idx}`,
       title: `${safeStr(atk.originFlag)} ${safeStr(atk.originCountry, 'Bilinmiyor')} ➔ ${safeStr(atk.targetFlag)} ${safeStr(atk.targetCountry, 'Bilinmiyor')} (${safeStr(atk.vector, 'Vektör Bilinmiyor')})`,
       category: 'SİBER SALDIRI / DDOS',
       categoryIcon: '⚡',
@@ -85,12 +85,12 @@ function DataProvenanceModalInner({ isOpen, onClose, data }) {
   });
 
   // CVEs provenance
-  safeData.cyberThreats.cves.forEach(cve => {
+  safeData.cyberThreats.cves.forEach((cve, idx) => {
     if (!cve) return;
     const cveId = safeStr(cve.id, 'CVE-BİLİNMEYEN');
     const score = cve.score ?? cve.cvssScore ?? '?';
     records.push({
-      id: cve.id || `cve-${Math.random()}`,
+      id: cve.id || `cve-${idx}`,
       title: `${cveId} (CVSS ${score})`,
       category: 'ZERO-DAY & CVE',
       categoryIcon: '💥',
@@ -107,11 +107,11 @@ function DataProvenanceModalInner({ isOpen, onClose, data }) {
   });
 
   // ISP provenance — safe ASN extraction
-  safeData.ispStatuses.forEach(isp => {
+  safeData.ispStatuses.forEach((isp, idx) => {
     if (!isp) return;
     const asnClean = safeAsn(isp);
     records.push({
-      id: isp.id || `isp-${Math.random()}`,
+      id: isp.id || `isp-${idx}`,
       title: `${isp.country === 'TR' ? '🇹🇷' : '🌐'} ${safeStr(isp.name, 'ISP')} (${safeStr(isp.asNumber || isp.asn, 'ASN')})`,
       category: 'İSS & OMURGA',
       categoryIcon: '📡',
@@ -131,10 +131,10 @@ function DataProvenanceModalInner({ isOpen, onClose, data }) {
   });
 
   // Global Services provenance
-  safeData.globalServices.forEach(svc => {
+  safeData.globalServices.forEach((svc, idx) => {
     if (!svc) return;
     records.push({
-      id: svc.id || `svc-${Math.random()}`,
+      id: svc.id || `svc-${idx}`,
       title: `${safeStr(svc.name, 'Servis')} (${safeStr(svc.status, 'Durum')})`,
       category: 'BULUT & PLATFORM',
       categoryIcon: '🌐',

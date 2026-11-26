@@ -69,7 +69,7 @@ export default function CveRadarBox({ cves = [], cisaAdvisories = [], heightClas
           </div>
 
           <div className="text-[10px] font-mono text-red-400 font-bold hidden sm:inline">
-            {cves.length} AKTİF AÇIK
+            {effectiveCves.length} KAYIT
           </div>
         </div>
       </div>
@@ -147,7 +147,14 @@ export default function CveRadarBox({ cves = [], cisaAdvisories = [], heightClas
 
               {/* Footer Metrics */}
               <div className="flex items-center justify-between gap-2 text-[9px] text-[var(--text-muted)] font-mono pt-0.5">
-                <span>YAYIN: {cve.published ? new Date(cve.published).toLocaleDateString('tr-TR') : 'YENİ TESPİT'}</span>
+                <div className="flex items-center gap-2">
+                  <span>YAYIN: {cve.published ? new Date(cve.published).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' }) : 'BİLİNMİYOR'}</span>
+                  {cve.isFallbackCache && (
+                    <span className="px-1 py-0.2 rounded bg-amber-950/80 border border-amber-700 text-amber-300 font-bold">
+                      ÖNBELLEK
+                    </span>
+                  )}
+                </div>
                 <span className="text-red-400 font-bold bg-red-950/40 px-1.5 py-0.2 rounded border border-red-900/50">
                   {cve.severity}
                 </span>

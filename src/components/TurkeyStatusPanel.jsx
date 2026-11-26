@@ -16,17 +16,20 @@ import {
   Database
 } from 'lucide-react';
 import OscilloscopeWaveform from './OscilloscopeWaveform';
+import { findIspByKey } from '../utils/telemetryNormalizer';
 
 export default function TurkeyStatusPanel({ data, heightClass = 'h-full' }) {
   const isps = data?.ispStatuses || [];
   const trIsps = isps.filter(i => i.country === 'TR');
 
-  // Compute City and Operator status dynamically from real ISP telemetry
-  const tt = trIsps.find(i => i.id === 'turk-telekom') || { status: 'OPERATIONAL', anomalyScore: 12, avgLatencyMs: 24 };
-  const tc = trIsps.find(i => i.id === 'turkcell') || { status: 'OPERATIONAL', anomalyScore: 18, avgLatencyMs: 31 };
-  const vf = trIsps.find(i => i.id === 'vodafone-tr') || { status: 'OPERATIONAL', anomalyScore: 15, avgLatencyMs: 28 };
-  const turksat = trIsps.find(i => i.id === 'turksat') || { status: 'OPERATIONAL', anomalyScore: 10, avgLatencyMs: 22 };
-  const turknet = trIsps.find(i => i.id === 'turknet') || { status: 'OPERATIONAL', anomalyScore: 14, avgLatencyMs: 19 };
+  // Match ISP telemetry by backend ID, seed ID, or AS number
+  const tt = findIspByKey(trIsps, { ids: ['isp_tt', 'turk-telekom'], asns: ['AS9121'], nameIncludes: 'telekom' }) || { status: 'UNKNOWN', anomalyScore: 0, avgLatencyMs: null };
+  const tc = findIspByKey(trIsps, { ids: ['isp_superonline', 'turkcell'], asns: ['AS34984', 'AS16135'], nameIncludes: 'superonline' }) || { status: 'UNKNOWN', anomalyScore: 0, avgLatencyMs: null };
+  const vf = findIspByKey(trIsps, { ids: ['isp_vodafone_tr', 'vodafone-tr'], asns: ['AS15897'], nameIncludes: 'vodafone' }) || { status: 'UNKNOWN', anomalyScore: 0, avgLatencyMs: null };
+  const turksat = findIspByKey(trIsps, { ids: ['isp_kablonet', 'turksat'], asns: ['AS47524', 'AS15924'], nameIncludes: 'kablonet' }) || { status: 'UNKNOWN', anomalyScore: 0, avgLatencyMs: null };
+  const turknet = findIspByKey(trIsps, { ids: ['isp_turknet', 'turknet'], asns: ['AS12735'], nameIncludes: 'turknet' }) || { status: 'UNKNOWN', anomalyScore: 0, avgLatencyMs: null };
+
+  const fmtMs = (val) => (val !== null && val !== undefined ? `${val}ms` : 'Ölçüm yok');
 
   const getStatusObj = (anomaly, status) => {
     if (status === 'MAJOR_OUTAGE' || anomaly > 60) return { label: 'KRİTİK', color: 'text-red-400', dot: 'bg-red-500 animate-ping', bg: 'bg-red-950/40 border-red-800' };
@@ -46,20 +49,18 @@ export default function TurkeyStatusPanel({ data, heightClass = 'h-full' }) {
   ];
 
   const operators = [
-    { name: 'TÜRK TELEKOM (AS9121)', latency: `${tt.avgLatencyMs}ms`, anomaly: tt.anomalyScore, status: tt.status, ...getStatusObj(tt.anomalyScore, tt.status) },
-    { name: 'TURKCELL SUPERONLINE (AS16135)', latency: `${tc.avgLatencyMs}ms`, anomaly: tc.anomalyScore, status: tc.status, ...getStatusObj(tc.anomalyScore, tc.status) },
-    { name: 'VODAFONE TÜRKİYE (AS15897)', latency: `${vf.avgLatencyMs}ms`, anomaly: vf.anomalyScore, status: vf.status, ...getStatusObj(vf.anomalyScore, vf.status) },
-    { name: 'TÜRKSAT KABLONET', latency: `${turksat.avgLatencyMs}ms`, anomaly: turksat.anomalyScore, status: turksat.status, ...getStatusObj(turksat.anomalyScore, turksat.status) },
-    { name: 'TURKNET GİGAFİBER (AS12735)', latency: `${turknet.avgLatencyMs}ms`, anomaly: turknet.anomalyScore, status: turknet.status, ...getStatusObj(turknet.anomalyScore, turknet.status) }
+    { name: 'TÜRK TELEKOM (AS9121)', latency: fmtMs(tt.avgLatencyMs), anomaly: tt.anomalyScore, status: tt.status, ...getStatusObj(tt.anomalyScore, tt.status) },
+    { name: 'TURKCELL SUPERONLINE (AS34984)', latency: fmtMs(tc.avgLatencyMs), anomaly: tc.anomalyScore, status: tc.status, ...getStatusObj(tc.anomalyScore, tc.status) },
+    { name: 'VODAFONE TÜRKİYE (AS15897)', latency: fmtMs(vf.avgLatencyMs), anomaly: vf.anomalyScore, status: vf.status, ...getStatusObj(vf.anomalyScore, vf.status) },
+    { name: 'TÜRKSAT KABLONET (AS47524)', latency: fmtMs(turksat.avgLatencyMs), anomaly: turksat.anomalyScore, status: turksat.status, ...getStatusObj(turksat.anomalyScore, turksat.status) },
+    { name: 'TURKNET GİGAFİBER (AS12735)', latency: fmtMs(turknet.avgLatencyMs), anomaly: turknet.anomalyScore, status: turknet.status, ...getStatusObj(turknet.anomalyScore, turknet.status) }
   ];
 
   const criticalInfrastructures = [
-    { name: 'e-Devlet Kapısı', category: 'Kamu Portal', latency: '18ms', status: 'NORMAL', dot: 'bg-emerald-400', color: 'text-emerald-400' },
-    { name: 'USOM / BTK Savunma', category: 'Siber Güvenlik', latency: '11ms', status: 'GÜVENLİ', dot: 'bg-emerald-400', color: 'text-emerald-400' },
-    { name: 'TCMB FAST & EFT', category: 'Finans Omurga', latency: '12ms', status: 'KESİNTİSİZ', dot: 'bg-emerald-400', color: 'text-emerald-400' },
-    { name: 'Borsa İstanbul (BIST)', category: 'BİSTECH DC', latency: '8ms', status: 'İŞLEMDE', dot: 'bg-emerald-400', color: 'text-emerald-400' },
-    { name: 'E-Nabız / MHRS', category: 'Sağlık Ağı', latency: '22ms', status: 'AKTİF', dot: 'bg-emerald-400', color: 'text-emerald-400' },
-    { name: 'TEİAŞ / BOTAŞ SCADA', category: 'Enerji İletim', latency: '15ms', status: 'İZLENİYOR', dot: 'bg-emerald-400', color: 'text-emerald-400' }
+    { name: 'e-Devlet Kapısı', category: 'Kamu Portal (Referans)', latency: 'Ölçüm yok', status: 'REFERANS', dot: 'bg-cyan-400', color: 'text-cyan-300' },
+    { name: 'USOM / BTK Bülteni', category: 'Siber Güvenlik', latency: 'Ölçüm yok', status: 'TAKİPTE', dot: 'bg-cyan-400', color: 'text-cyan-300' },
+    { name: 'TRABİS (.tr DNS)', category: 'Ulusal Kök', latency: 'Ölçüm yok', status: 'REFERANS', dot: 'bg-cyan-400', color: 'text-cyan-300' },
+    { name: 'TR-IX İstanbul', category: 'Değişim Noktası', latency: fmtMs(tc.avgLatencyMs), status: tc.status === 'OPERATIONAL' ? 'NORMAL' : 'ANOMALİ', dot: tc.status === 'OPERATIONAL' ? 'bg-emerald-400' : 'bg-yellow-400', color: tc.status === 'OPERATIONAL' ? 'text-emerald-400' : 'text-yellow-400' }
   ];
 
   const cloudNodes = [

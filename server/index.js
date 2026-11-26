@@ -1,14 +1,16 @@
 import express from 'express';
 import cors from 'cors';
+import axios from 'axios';
 import { WebSocketServer, WebSocket } from 'ws';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { fetchAllNews } from './sources/newsFetcher.js';
-import { getCyberThreatData, generateLiveAttackTelemetry } from './sources/cyberThreatFetcher.js';
+import { getCyberThreatData } from './sources/cyberThreatFetcher.js';
 import { fetchAllServiceStatuses } from './sources/serviceStatusFetcher.js';
 import { fetchAllIspStatuses } from './sources/ispStatusFetcher.js';
 import { selfHealingEngine } from './services/selfHealingService.js';
+import { getFullTelemetrySnapshot, performSafeOsintLookup } from './services/telemetryService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,50 +46,7 @@ selfHealingEngine.subscribe((eventType, data) => {
   });
 });
 
-// Aggregate full snapshot
-async function getFullTelemetrySnapshot(force = false) {
-  const [news, threats, services, isps] = await Promise.all([
-    fetchAllNews(force),
-    getCyberThreatData(force),
-    fetchAllServiceStatuses(force),
-    fetchAllIspStatuses(force)
-  ]);
-
-  const sources = selfHealingEngine.getAllSources();
-  const incidents = selfHealingEngine.incidentLogs;
-
-  // Calculate Global Threat Level (DEFCON 1 to 5)
-  let criticalCount = 0;
-  threats.ddosAttacks.forEach(a => { if (a.severity === 'DEFCON-1' || a.severity === 'CRITICAL') criticalCount++; });
-  (threats.leakReports || []).forEach(l => { if (l.severity === 'KRİTİK' || l.severity === 'CRITICAL') criticalCount++; });
-  services.forEach(s => { if (s.status === 'MAJOR_OUTAGE') criticalCount += 2; });
-  isps.forEach(i => { if (i.status === 'MAJOR_OUTAGE' || i.status === 'PARTIAL_OUTAGE') criticalCount++; });
-
-  let defcon = 5;
-  if (criticalCount >= 6) defcon = 1;
-  else if (criticalCount >= 4) defcon = 2;
-  else if (criticalCount >= 2) defcon = 3;
-  else if (criticalCount >= 1) defcon = 4;
-
-  return {
-    meta: {
-      appName: 'EVHAM // Cyber & Outage Terminal',
-      defconLevel: defcon,
-      serverTime: new Date().toISOString(),
-      activeIncidentCount: criticalCount,
-      healthySourcesCount: sources.filter(s => s.status === 'HEALTHY').length,
-      totalSourcesCount: sources.length
-    },
-    news,
-    cyberThreats: threats,
-    globalServices: services,
-    ispStatuses: isps,
-    sourcesHealth: sources,
-    incidentLogs: incidents
-  };
-}
-
-// REST Endpoints
+// REST Endpoints (shared snapshot engine with api/index.js)
 app.get('/api/status', async (req, res) => {
   try {
     const force = req.query.refresh === 'true';
@@ -146,16 +105,15 @@ app.post('/api/sources/:id/heal', async (req, res) => {
   const { id } = req.params;
   try {
     const result = await selfHealingEngine.manualHeal(id, async (url) => {
-      try {
-        const res = await axios.get(url, {
-          timeout: 4000,
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) EVHAM-Heal-Bot' },
-          validateStatus: () => true
-        });
-        return res.status < 500;
-      } catch {
-        return true; // Fallback to simulated healthy cache
+      const checkRes = await axios.get(url, {
+        timeout: 5000,
+        headers: { 'User-Agent': 'EVHAM-HealthCheck/2.0' },
+        validateStatus: () => true
+      });
+      if (checkRes.status >= 500) {
+        throw new Error(`HTTP ${checkRes.status}`);
       }
+      return true;
     });
     
     // Broadcast updated state
@@ -165,6 +123,20 @@ app.post('/api/sources/:id/heal', async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Safe OSINT lookup endpoint (RIPEstat ASN & RDAP WHOIS, SSRF-protected + rate limited)
+app.get('/api/tools/lookup', async (req, res) => {
+  try {
+    const result = await performSafeOsintLookup({
+      type: req.query.type,
+      query: req.query.q,
+      clientIp: req.ip || req.socket?.remoteAddress || 'local'
+    });
+    res.json({ success: true, data: result });
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ success: false, error: err.message });
   }
 });
 

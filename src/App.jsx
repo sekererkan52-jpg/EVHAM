@@ -31,6 +31,7 @@ import { filterCriticalIncidents, filterActiveIncidents } from './utils/incident
 import { downloadSitrepReport } from './utils/sitrepExport';
 import { playPing, playCriticalAlarm, playRecoverySound, toggleAudio } from './utils/audio';
 import { INITIAL_TELEMETRY } from './data/initialTelemetry';
+import { normalizeTelemetryPayload, formatIstanbulTime } from './utils/telemetryNormalizer';
 
 export default function App() {
   const [data, setData] = useState(INITIAL_TELEMETRY);
@@ -95,8 +96,14 @@ export default function App() {
   const [isDefconModalOpen, setIsDefconModalOpen] = useState(false);
   const [isProvenanceModalOpen, setIsProvenanceModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
+  const [apiState, setApiState] = useState('loading'); // 'loading' | 'live' | 'stale' | 'error'
+  const [apiError, setApiError] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
   const wsRef = useRef(null);
+  const fetchAbortRef = useRef(null);
+  const fetchSeqRef = useRef(0);
+  const inFlightRef = useRef(false);
 
   const handleSetRefreshInterval = useCallback((val) => {
     const num = parseInt(val, 10);
@@ -165,21 +172,78 @@ export default function App() {
     localStorage.setItem('evham_ui_mode', uiMode);
   }, [uiMode]);
 
-  // Fetch Full Telemetry Data via REST
+  // Global Escape key handler to close any open modal cleanly
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (selectedIncident) setSelectedIncident(null);
+      else if (selectedAttack) setSelectedAttack(null);
+      else if (isProvenanceModalOpen) setIsProvenanceModalOpen(false);
+      else if (isDefconModalOpen) setIsDefconModalOpen(false);
+      else if (isWebhookModalOpen) setIsWebhookModalOpen(false);
+      else if (isTerminalOpen) setIsTerminalOpen(false);
+      else if (isMobileSimulatorOpen) setIsMobileSimulatorOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    selectedIncident,
+    selectedAttack,
+    isProvenanceModalOpen,
+    isDefconModalOpen,
+    isWebhookModalOpen,
+    isTerminalOpen,
+    isMobileSimulatorOpen
+  ]);
+
+  // Fetch Full Telemetry Data via REST (in-flight deduplication, AbortController, race guard)
   const fetchStatus = useCallback(async (force = false) => {
+    if (!force && inFlightRef.current) return;
+
+    if (force && fetchAbortRef.current) {
+      fetchAbortRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+    inFlightRef.current = true;
+    const seq = ++fetchSeqRef.current;
+
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
     try {
       setIsRefreshing(true);
-      const res = await fetch(`/api/status${force ? '?refresh=true' : ''}`);
-      if (res.ok) {
-        const payload = await res.json();
-        setData(payload);
+      const res = await fetch(`/api/status${force ? '?refresh=true' : ''}`, {
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const payload = await res.json();
+      if (seq !== fetchSeqRef.current) return; // Ignore stale out-of-order response
+
+      const normalized = normalizeTelemetryPayload(payload);
+      if (normalized) {
+        setData(normalized);
+        setApiState('live');
+        setApiError(null);
+        setLastSyncedAt(normalized.meta.fetchedAt || new Date().toISOString());
       }
     } catch (err) {
+      if (err.name === 'AbortError') return;
       console.error('Fetch status error:', err);
+      if (seq === fetchSeqRef.current) {
+        setApiError(err.message || 'Sunucu erişim hatası');
+        setApiState((prev) => (prev === 'live' ? 'stale' : 'error'));
+      }
     } finally {
-      setIsRefreshing(false);
-      if (refreshInterval > 0) {
-        setCountdown(refreshInterval);
+      clearTimeout(timeoutId);
+      if (seq === fetchSeqRef.current) {
+        inFlightRef.current = false;
+        setIsRefreshing(false);
+        if (refreshInterval > 0) {
+          setCountdown(refreshInterval);
+        }
       }
     }
   }, [refreshInterval]);
@@ -201,18 +265,30 @@ export default function App() {
     return () => clearInterval(timer);
   }, [fetchStatus, refreshInterval]);
 
-  // Initialize WebSocket Connection
+  // Initialize WebSocket Connection (bounded retries with exponential backoff so serverless won't spam console)
   useEffect(() => {
     let reconnectTimeout = null;
+    let closedByCleanup = false;
+    let attempts = 0;
+    const MAX_WS_ATTEMPTS = 3;
 
     function connectWs() {
+      if (closedByCleanup || attempts >= MAX_WS_ATTEMPTS) return;
+      attempts += 1;
+
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${protocol}//${window.location.host}/ws`;
       
-      const ws = new WebSocket(wsUrl);
+      let ws;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {
+        attempts = 0;
         setWsConnected(true);
       };
 
@@ -221,18 +297,22 @@ export default function App() {
           const msg = JSON.parse(event.data);
           
           if (msg.type === 'INITIAL_STATE' || msg.type === 'TELEMETRY_UPDATE') {
-            setData(msg.payload);
+            const normalized = normalizeTelemetryPayload(msg.payload);
+            if (normalized) {
+              setData(normalized);
+              setApiState('live');
+              setApiError(null);
+              setLastSyncedAt(normalized.meta.fetchedAt || new Date().toISOString());
+            }
             if (refreshInterval > 0) setCountdown(refreshInterval);
             playPing();
           } else if (msg.type === 'HIGH_PRIORITY_THREAT_ALERT') {
-            // DEFCON 1 Simulation or Major Threat Triggered
             playCriticalAlarm();
             setActiveToast({
               title: msg.data.isTurkishTarget ? '🚨 🇹🇷 TÜRKİYE ALTYAPISINA DEFCON-1 TEHDİT!' : '🚨 DEFCON-1 TEHDİT UYARISI!',
               message: `Büyük Hacimli Siber Saldırı: ${msg.data.targetCountry} (${msg.data.targetSector}) altyapısına ${msg.data.peakBandwidth} taarruz!`,
               details: msg.data
             });
-            // Update attack list with this high priority item
             setData(prev => ({
               ...prev,
               meta: { ...prev.meta, defconLevel: 1, activeIncidentCount: (prev.meta.activeIncidentCount || 0) + 1 },
@@ -260,12 +340,14 @@ export default function App() {
 
       ws.onclose = () => {
         setWsConnected(false);
-        // Retry connection in 3 seconds
-        reconnectTimeout = setTimeout(connectWs, 3000);
+        if (!closedByCleanup && attempts < MAX_WS_ATTEMPTS) {
+          const backoffMs = Math.min(3000 * Math.pow(2, attempts - 1), 15000);
+          reconnectTimeout = setTimeout(connectWs, backoffMs);
+        }
       };
 
       ws.onerror = () => {
-        ws.close();
+        try { ws.close(); } catch {}
       };
     }
 
@@ -273,7 +355,9 @@ export default function App() {
     fetchStatus(false);
 
     return () => {
+      closedByCleanup = true;
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      if (fetchAbortRef.current) fetchAbortRef.current.abort();
       if (wsRef.current) wsRef.current.close();
     };
   }, [fetchStatus]);
@@ -311,9 +395,11 @@ export default function App() {
       isTurkishTarget: true,
       vector: 'Massive Volumetric Multi-Vector SYN/UDP Flood',
       targetSector: 'Kritik Finans & Telekom Portalları (BTK/USOM)',
-      peakBandwidth: '1.85 Tbps (DEFCON-1 RECORD)',
+      peakBandwidth: '1.85 Tbps (TEST SİMÜLASYONU)',
       packetRate: '410.5 Mpps',
       severity: 'DEFCON-1',
+      severityLabel: 'KRİTİK HACİM (TEST)',
+      isSimulated: true,
       status: 'ACTIVE_ONGOING'
     };
 
@@ -363,7 +449,7 @@ export default function App() {
     const d = new Date(i.startedAt).getTime();
     return (Date.now() - d) < 3600000;
   }).length;
-  const resolvedCount = (data.globalServices || []).filter(s => s.status === 'OPERATIONAL').length + 14;
+  const resolvedCount = allIncidents.length - activeIncidentsCount;
   const affectedServicesCount = (data.globalServices || []).filter(s => s.status !== 'OPERATIONAL').length + (data.ispStatuses || []).filter(i => i.status !== 'OPERATIONAL' || i.anomalyScore > 35).length;
 
   const threatLevelName = useMemo(() => {
@@ -443,6 +529,7 @@ export default function App() {
           currentDefcon={data?.meta?.defconLevel || 5}
           onSetDefcon={handleSetDefcon}
           activeIncidents={data?.meta?.activeIncidentCount || 0}
+          defconReasons={data?.meta?.defconReasons || []}
         />
 
         {/* Data Provenance & Audit Trail Inspector Modal */}
@@ -538,6 +625,7 @@ export default function App() {
           currentDefcon={data?.meta?.defconLevel || 5}
           onSetDefcon={handleSetDefcon}
           activeIncidents={data?.meta?.activeIncidentCount || 0}
+          defconReasons={data?.meta?.defconReasons || []}
         />
 
         {/* Data Provenance & Audit Trail Inspector Modal */}
@@ -601,7 +689,33 @@ export default function App() {
         threatLevel={threatLevelName}
         data={data}
         onSelectIncident={(inc) => setSelectedIncident(inc)}
+        onSelectAttack={(atk) => setSelectedAttack(atk)}
       />
+
+      {/* Data Freshness / Stale / Seed Banner */}
+      {(apiState === 'stale' || apiState === 'error' || data?.meta?.isInitialSeed) && (
+        <div className={`px-3 sm:px-6 py-1.5 text-[11px] font-mono border-b flex flex-wrap items-center justify-between gap-2 ${
+          apiState === 'error'
+            ? 'bg-red-950/70 border-red-800 text-red-200'
+            : apiState === 'stale'
+            ? 'bg-amber-950/70 border-amber-800 text-amber-200'
+            : 'bg-cyan-950/50 border-cyan-900 text-cyan-200'
+        }`}>
+          <span>
+            {apiState === 'error'
+              ? `⚠ API BAĞLANTI HATASI (${apiError || 'Erişilemiyor'}) — Yalnızca başlangıç örnek verisi gösteriliyor.`
+              : apiState === 'stale'
+              ? `⚠ GÜNCEL DEĞİL (${apiError || 'Bağlantı kesildi'}) — Son başarılı senkronizasyon: ${formatIstanbulTime(lastSyncedAt)} (Europe/Istanbul)`
+              : '⏳ CANLI VERİ BEKLENİYOR — Şu an başlangıç demo/seed verisi gösteriliyor.'}
+          </span>
+          <button
+            onClick={() => fetchStatus(true)}
+            className="px-2 py-0.5 rounded bg-black/50 border border-current text-[10px] font-bold hover:bg-black/80"
+          >
+            TEKRAR DENE
+          </button>
+        </div>
+      )}
 
       {/* Main Terminal Intelligence Dashboard Grid - Full Screen Spread with Adaptive Scale */}
       <main 
@@ -724,7 +838,9 @@ export default function App() {
                    (data.ispStatuses?.filter(i => i.status !== 'OPERATIONAL')?.length || 0)}
                 </strong></span>
                 <span>|</span>
-                <span>Otonom Onarım: <strong className="text-emerald-400 font-bold">AKTİF (%100)</strong></span>
+                <span>Kaynak Sağlığı: <strong className="text-emerald-400 font-bold">
+                  {data.meta?.healthySourcesCount ?? 0}/{data.meta?.totalSourcesCount ?? 0} SAĞLIKLI
+                </strong></span>
               </div>
             </div>
 
@@ -765,9 +881,9 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-3">
-                <span>Küresel Anycast Sensörler: <strong className="text-yellow-300 font-bold">92 Bal Küpü Düğümü</strong></span>
+                <span>İzlenen Kaynak: <strong className="text-yellow-300 font-bold">{data.meta?.healthySourcesCount ?? 0}/{data.meta?.totalSourcesCount ?? 0} Aktif</strong></span>
                 <span>|</span>
-                <span>Yenileme: <strong className="text-emerald-400 font-bold">GERÇEK ZAMANLI KESİNTİSİZ</strong></span>
+                <span>Akış Modu: <strong className="text-emerald-400 font-bold">{wsConnected ? 'WEBSOCKET CANLI' : `REST (${refreshInterval}s)`}</strong></span>
               </div>
             </div>
 

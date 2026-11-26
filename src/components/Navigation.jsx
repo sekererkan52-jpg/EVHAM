@@ -24,7 +24,8 @@ export default function Navigation({
   criticalCount = 0,
   threatLevel = 'ELEVATED',
   data = {},
-  onSelectIncident
+  onSelectIncident,
+  onSelectAttack
 }) {
   const [searchOpen, setSearchOpen] = React.useState(false);
 
@@ -63,7 +64,9 @@ export default function Navigation({
 
     const matchedNews = (data.news || []).filter(n => 
       (n.title && n.title.toLowerCase().includes(query)) ||
-      (n.summary && n.summary.toLowerCase().includes(query)) ||
+      (n.turkishTitle && n.turkishTitle.toLowerCase().includes(query)) ||
+      (n.snippet && n.snippet.toLowerCase().includes(query)) ||
+      (n.turkishSnippet && n.turkishSnippet.toLowerCase().includes(query)) ||
       (n.source && n.source.toLowerCase().includes(query))
     ).slice(0, 4);
 
@@ -75,15 +78,19 @@ export default function Navigation({
     ).slice(0, 3);
 
     const matchedLeaks = (data.cyberThreats?.leakReports || []).filter(l => 
-      (l.victimName && l.victimName.toLowerCase().includes(query)) ||
+      (l.title && l.title.toLowerCase().includes(query)) ||
+      (l.turkishTitle && l.turkishTitle.toLowerCase().includes(query)) ||
+      (l.organization && l.organization.toLowerCase().includes(query)) ||
       (l.actor && l.actor.toLowerCase().includes(query)) ||
-      (l.leakType && l.leakType.toLowerCase().includes(query))
+      (l.dataType && l.dataType.toLowerCase().includes(query))
     ).slice(0, 3);
 
     const matchedCves = (data.cyberThreats?.cves || []).filter(c => 
       (c.id && c.id.toLowerCase().includes(query)) ||
+      (c.title && c.title.toLowerCase().includes(query)) ||
+      (c.turkishTitle && c.turkishTitle.toLowerCase().includes(query)) ||
       (c.description && c.description.toLowerCase().includes(query)) ||
-      (c.descriptionTr && c.descriptionTr.toLowerCase().includes(query))
+      (c.turkishDescription && c.turkishDescription.toLowerCase().includes(query))
     ).slice(0, 3);
 
     const matchedServices = (data.globalServices || []).filter(s => 
@@ -93,6 +100,7 @@ export default function Navigation({
 
     const matchedIsps = (data.ispStatuses || []).filter(i => 
       (i.name && i.name.toLowerCase().includes(query)) ||
+      (i.asNumber && i.asNumber.toLowerCase().includes(query)) ||
       (i.asn && i.asn.toLowerCase().includes(query))
     ).slice(0, 3);
 
@@ -150,6 +158,9 @@ export default function Navigation({
             type="text"
             value={searchQuery}
             onFocus={() => setSearchOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearchOpen(false);
+            }}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setSearchOpen(true);
@@ -195,24 +206,43 @@ export default function Navigation({
                       <span className="text-[10px] text-red-400 font-bold block">🚨 SİBER SALDIRI & SIZINTILAR</span>
                       {searchResults.leaks.map((leak, idx) => (
                         <div
-                          key={idx}
+                          key={leak.id || idx}
                           onClick={() => {
                             playKeyClick();
-                            if (onSelectIncident) onSelectIncident({ ...leak, type: 'DATA_BREACH' });
+                            if (onSelectIncident) {
+                              onSelectIncident({
+                                id: leak.id,
+                                title: leak.turkishTitle || leak.title || leak.organization,
+                                type: 'VERİ_SIZINTISI',
+                                typeLabel: 'Veri Sızıntısı İhbarı',
+                                status: leak.status || 'İNCELEMEDE',
+                                severity: leak.severity || 'KRİTİK',
+                                region: leak.isTurkishEntity ? 'TÜRKİYE' : 'GLOBAL',
+                                regionFlag: leak.isTurkishEntity ? '🇹🇷' : '🌐',
+                                startedAt: leak.date || new Date().toISOString(),
+                                updatedAt: leak.date || new Date().toISOString(),
+                                confidenceScore: leak.isDemo ? 50 : 80,
+                                confidenceLevel: leak.isDemo ? 'DEMO' : 'ORTA',
+                                sourcesCount: 1,
+                                sources: [{ name: leak.actor || 'İstihbarat Kaynağı', type: 'SECURITY_RESEARCHER', url: leak.sourceUrl, reliability: 0.75 }],
+                                affectedSystems: { services: [leak.organization || 'Kurum'], regions: [leak.isTurkishEntity ? 'Türkiye' : 'Global'] },
+                                timeline: [{ time: 'İhbar', event: 'Sızıntı Kaydı', detail: leak.turkishDescription || leak.description || '' }]
+                              });
+                            }
                             setSearchOpen(false);
                           }}
                           className="p-1.5 rounded bg-black/60 border border-red-900/40 hover:border-red-500 cursor-pointer flex items-center justify-between gap-2"
                         >
-                          <span className="text-white font-bold truncate">{leak.victimName}</span>
-                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-red-950 text-red-300 shrink-0">{leak.leakType}</span>
+                          <span className="text-white font-bold truncate">{leak.turkishTitle || leak.title || leak.organization}</span>
+                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-red-950 text-red-300 shrink-0">{leak.recordCount || 'İHBAR'}</span>
                         </div>
                       ))}
                       {searchResults.attacks.map((atk, idx) => (
                         <div
-                          key={idx}
+                          key={atk.id || idx}
                           onClick={() => {
                             playKeyClick();
-                            if (onSelectIncident) onSelectIncident({ ...atk, type: 'DDOS_ATTACK' });
+                            if (onSelectAttack) onSelectAttack(atk);
                             setSearchOpen(false);
                           }}
                           className="p-1.5 rounded bg-black/60 border border-yellow-900/40 hover:border-yellow-500 cursor-pointer flex items-center justify-between gap-2"
@@ -236,8 +266,8 @@ export default function Navigation({
                           className="p-1.5 rounded bg-black/60 border border-orange-900/40 hover:border-orange-500 flex items-center justify-between gap-2 block"
                         >
                           <span className="text-orange-300 font-bold">{cve.id}</span>
-                          <span className="text-[10px] text-gray-400 truncate">{cve.descriptionTr || cve.description}</span>
-                          <span className="text-[9px] px-1.5 py-0.2 bg-red-950 text-red-300 font-bold shrink-0">{cve.score}</span>
+                          <span className="text-[10px] text-gray-400 truncate">{cve.turkishTitle || cve.turkishDescription || cve.description}</span>
+                          <span className="text-[9px] px-1.5 py-0.2 bg-red-950 text-red-300 font-bold shrink-0">{cve.score ?? '?'}</span>
                         </a>
                       ))}
                     </div>
@@ -277,11 +307,11 @@ export default function Navigation({
                       ))}
                       {searchResults.isps.map((isp, idx) => (
                         <div
-                          key={idx}
+                          key={isp.id || idx}
                           className="p-1.5 rounded bg-black/60 border border-emerald-900/40 flex items-center justify-between gap-2"
                         >
-                          <span className="text-white font-bold">{isp.name} ({isp.asn})</span>
-                          <span className="text-[9px] text-cyan-300">{isp.latencyMs}ms</span>
+                          <span className="text-white font-bold">{isp.name} ({isp.asNumber || isp.asn || 'ASN'})</span>
+                          <span className="text-[9px] text-cyan-300">{isp.avgLatencyMs != null ? `${isp.avgLatencyMs}ms` : 'Ölçüm yok'}</span>
                         </div>
                       ))}
                     </div>

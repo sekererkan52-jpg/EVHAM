@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { MapPin, ShieldAlert, Wifi, Activity, Radio, Signal, Cpu, Server, Globe, Zap, Layers, Maximize2, Minimize2 } from 'lucide-react';
 import { playKeyClick } from '../utils/audio';
+import { findIspByKey } from '../utils/telemetryNormalizer';
 
 export default function TurkeyThreatMap({ data, heightClass: defaultHeightClass = 'h-[calc(100vh-190px)] min-h-[500px]' }) {
   const isps = data?.ispStatuses || [];
   const trIsps = isps.filter(i => i.country === 'TR');
   
-  // Telemetry metrics from real probes
-  const tt = trIsps.find(i => i.id === 'turk-telekom') || { avgLatencyMs: 24, anomalyScore: 12 };
-  const tc = trIsps.find(i => i.id === 'turkcell') || { avgLatencyMs: 31, anomalyScore: 18 };
-  const vf = trIsps.find(i => i.id === 'vodafone-tr') || { avgLatencyMs: 28, anomalyScore: 15 };
+  // Match ISP telemetry by backend ID, seed ID, or AS number
+  const tt = findIspByKey(trIsps, { ids: ['isp_tt', 'turk-telekom'], asns: ['AS9121'], nameIncludes: 'telekom' }) || { avgLatencyMs: 24, anomalyScore: 12 };
+  const tc = findIspByKey(trIsps, { ids: ['isp_superonline', 'turkcell'], asns: ['AS34984', 'AS16135'], nameIncludes: 'superonline' }) || { avgLatencyMs: 31, anomalyScore: 18 };
+  const vf = findIspByKey(trIsps, { ids: ['isp_vodafone_tr', 'vodafone-tr'], asns: ['AS15897'], nameIncludes: 'vodafone' }) || { avgLatencyMs: 28, anomalyScore: 15 };
 
   const [liveTick, setLiveTick] = useState(0);
   const [selectedRegion, setSelectedRegion] = useState('ALL');
