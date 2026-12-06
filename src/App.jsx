@@ -32,6 +32,7 @@ import { downloadSitrepReport } from './utils/sitrepExport';
 import { playPing, playCriticalAlarm, playRecoverySound, toggleAudio } from './utils/audio';
 import { INITIAL_TELEMETRY } from './data/initialTelemetry';
 import { normalizeTelemetryPayload, formatIstanbulTime } from './utils/telemetryNormalizer';
+import { apiUrl, getWebSocketUrl, isCapacitorNative } from './utils/apiBase';
 
 export default function App() {
   const [data, setData] = useState(INITIAL_TELEMETRY);
@@ -47,7 +48,7 @@ export default function App() {
 
       const saved = localStorage.getItem('evham_ui_mode');
       if (saved) return saved;
-      if (window.innerWidth < 768) return 'mobile';
+      if (isCapacitorNative() || window.innerWidth < 768) return 'mobile';
       return 'modern';
     }
     return 'modern';
@@ -213,7 +214,7 @@ export default function App() {
 
     try {
       setIsRefreshing(true);
-      const res = await fetch(`/api/status${force ? '?refresh=true' : ''}`, {
+      const res = await fetch(apiUrl(`/api/status${force ? '?refresh=true' : ''}`), {
         signal: controller.signal
       });
       if (!res.ok) {
@@ -274,10 +275,9 @@ export default function App() {
 
     function connectWs() {
       if (closedByCleanup || attempts >= MAX_WS_ATTEMPTS) return;
+      const wsUrl = getWebSocketUrl();
+      if (!wsUrl) return;
       attempts += 1;
-
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
       
       let ws;
       try {
@@ -366,7 +366,7 @@ export default function App() {
   const handleHealSource = async (sourceId) => {
     try {
       setHealingSourceId(sourceId);
-      const res = await fetch(`/api/sources/${sourceId}/heal`, { method: 'POST' });
+      const res = await fetch(apiUrl(`/api/sources/${sourceId}/heal`), { method: 'POST' });
       const result = await res.json();
       await fetchStatus(true);
       return result.success;
@@ -426,7 +426,7 @@ export default function App() {
 
     // 4. Optionally ping backend
     try {
-      await fetch('/api/simulate-threat', { method: 'POST' });
+      await fetch(apiUrl('/api/simulate-threat'), { method: 'POST' });
     } catch (e) {
       // Ignore network errors in serverless
     }

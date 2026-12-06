@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Terminal as TerminalIcon, X, ChevronRight, CornerDownLeft, Sparkles } from 'lucide-react';
 import { playKeyClick, playPing } from '../utils/audio';
+import { apiUrl } from '../utils/apiBase';
 
 const ASN_DATABASE = {
   'AS9121': { name: 'Türk Telekom Ulusal Omurga (Turk Telekomunikasyon A.S.)', country: 'TR', prefixCount: '1,450+', type: 'National Tier-1 / DSL / Fiber' },
@@ -139,7 +140,7 @@ Son Güncelleme: ${data?.meta?.fetchedAt || data?.meta?.serverTime || 'Bilinmiyo
         setHistory(newHistory);
         setInput('');
         try {
-          const res = await fetch(`/api/tools/lookup?type=asn&q=${encodeURIComponent(cleanAsn)}`);
+          const res = await fetch(apiUrl(`/api/tools/lookup?type=asn&q=${encodeURIComponent(cleanAsn)}`));
           const json = await res.json();
           if (res.ok && json.success && json.data) {
             const d = json.data;
@@ -177,7 +178,7 @@ Kaynak: ${d.sourceUrl}`
         setHistory(newHistory);
         setInput('');
         try {
-          const res = await fetch(`/api/tools/lookup?type=whois&q=${encodeURIComponent(arg)}`);
+          const res = await fetch(apiUrl(`/api/tools/lookup?type=whois&q=${encodeURIComponent(arg)}`));
           const json = await res.json();
           if (res.ok && json.success && json.data) {
             const d = json.data;
