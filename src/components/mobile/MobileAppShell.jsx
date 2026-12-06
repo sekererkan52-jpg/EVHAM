@@ -111,14 +111,14 @@ export default function MobileAppShell({
     <div className="min-h-screen bg-[#060a12] text-slate-100 font-sans selection:bg-cyan-500 selection:text-black flex flex-col relative max-w-md mx-auto shadow-2xl overflow-x-hidden">
       
       {/* 1. Mobile App Top Bar */}
-      <header className="sticky top-0 z-40 bg-[#060a12]/95 backdrop-blur-xl border-b border-slate-800/80 px-4 py-2.5 pt-[max(0.6rem,env(safe-area-inset-top))]">
+      <header className="sticky top-0 z-40 bg-[#060a12]/95 backdrop-blur-xl border-b border-slate-800/80 px-4 py-2.5 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-2">
           
-          {/* App Title & Live Pulse */}
+          {/* App Title & EVHAM Brand Logo */}
           <div className="flex items-center gap-2.5">
-            <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-md shadow-cyan-500/20">
-              <Radio className="w-4 h-4 text-white animate-pulse" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#060a12]" />
+            <div className="relative flex items-center justify-center w-9 h-9 rounded-xl overflow-hidden border border-cyan-500/40 shadow-md shadow-cyan-500/20 bg-[#030812]">
+              <img src="/icons/evham-logo.svg" alt="EVHAM Logo" className="w-full h-full object-contain" />
+              <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#060a12]" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">

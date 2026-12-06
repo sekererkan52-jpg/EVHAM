@@ -75,6 +75,7 @@ async function createWindow() {
     minWidth: 1024,
     minHeight: 680,
     title: 'EVHAM // Cyber Threat & Outage Terminal',
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     backgroundColor: '#030712',
     autoHideMenuBar: true,
     show: false,

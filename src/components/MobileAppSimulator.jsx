@@ -78,7 +78,7 @@ export default function MobileAppSimulator({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xl p-2 sm:p-4 overflow-y-auto font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xl p-2 sm:p-4 pt-[max(1rem,env(safe-area-inset-top))] overflow-y-auto font-sans">
       <div className="w-full max-w-6xl h-full max-h-[96vh] flex flex-col bg-[#030712] border border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
         
         {/* Top Simulator Toolbar */}

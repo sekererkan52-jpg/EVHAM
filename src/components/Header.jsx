@@ -133,9 +133,9 @@ export default function Header({
         {/* Top / Left: Brand & Main Title */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 border border-[var(--primary-color)] bg-[var(--primary-bg)] rounded shrink-0">
-              <Radio className="w-5 h-5 sm:w-6 sm:h-6 text-[var(--primary-color)] animate-pulse" />
-              <div className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--primary-color)] animate-ping" />
+            <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 border border-[var(--primary-color)] bg-[#030812] rounded overflow-hidden shrink-0">
+              <img src="/icons/evham-logo.svg" alt="EVHAM Logo" className="w-full h-full object-contain" />
+              <div className="absolute top-0 right-0 w-2 h-2 rounded-full bg-[var(--primary-color)] animate-ping" />
             </div>
             <div>
               <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">

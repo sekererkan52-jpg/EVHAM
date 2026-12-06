@@ -152,14 +152,14 @@ export default function ModernPortalView({
     <div className="min-h-screen bg-[#030712] text-slate-100 font-sans selection:bg-cyan-500 selection:text-black">
       
       {/* 1. TOP MODERN NAVBAR */}
-      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-[#030712]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-[#030712]/80 backdrop-blur-xl pt-[env(safe-area-inset-top)]">
         <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-4">
           
           {/* Logo & Platform Info */}
           <div className="flex items-center gap-3.5">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-500/40 shadow-lg shadow-cyan-500/10">
-              <Radio className="w-5 h-5 text-cyan-400 animate-pulse" />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-4 ring-[#030712]" />
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-xl overflow-hidden bg-[#030812] border border-cyan-500/40 shadow-lg shadow-cyan-500/15">
+              <img src="/icons/evham-logo.svg" alt="EVHAM Logo" className="w-full h-full object-contain" />
+              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#030712]" />
             </div>
             <div>
               <div className="flex items-center gap-2">

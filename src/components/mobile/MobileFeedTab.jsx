@@ -84,11 +84,17 @@ export default function MobileFeedTab({
           </div>
           <div className="bg-black/30 p-2 rounded-2xl">
             <span className="text-[9px] text-slate-400 block">OMURGA SAĞLIĞI</span>
-            <span className="text-sm font-bold text-emerald-400">%99.98</span>
+            <span className="text-sm font-bold text-emerald-400">
+              {ispList.length > 0
+                ? `%${Math.round((ispList.filter(i => i.status === 'OPERATIONAL').length / ispList.length) * 100)}`
+                : 'Ölçüm yok'}
+            </span>
           </div>
           <div className="bg-black/30 p-2 rounded-2xl">
             <span className="text-[9px] text-slate-400 block">KAYNAKLAR</span>
-            <span className="text-sm font-bold text-cyan-400">{meta.healthySourcesCount || 25}/25</span>
+            <span className="text-sm font-bold text-cyan-400">
+              {meta.healthySourcesCount ?? 0}/{meta.totalSourcesCount ?? (data?.sourcesHealth?.length || 0)}
+            </span>
           </div>
         </div>
       </div>
