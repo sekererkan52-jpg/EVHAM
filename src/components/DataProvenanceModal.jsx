@@ -46,17 +46,19 @@ function DataProvenanceModalInner({ isOpen, onClose, data }) {
   // News provenance
   safeData.news.forEach((n, idx) => {
     if (!n) return;
+    const corrobText = n.corroborationCount > 1 ? ` • ${n.corroborationCount} Bağımsız Kaynak` : '';
+    const credText = typeof n.credibilityScore === 'number' ? ` (Güven %${n.credibilityScore})` : '';
     records.push({
       id: n.id || `news-${idx}`,
       title: safeStr(n.turkishTitle || n.title, 'Haber Başlığı'),
       category: 'HABER AKIŞI',
       categoryIcon: '📰',
-      sourceName: safeStr(n.source, 'Haber Kaynağı'),
-      sourceUrl: safeStr(n.provenance?.sourceUrl || n.link, '#'),
+      sourceName: `${safeStr(n.source, 'Haber Kaynağı')}${corrobText}${credText}`,
+      sourceUrl: safeStr(n.link || n.provenance?.sourceUrl, '#'),
       parserEngine: safeStr(n.provenance?.parserEngine, 'RSS / Atom Stream Parser'),
       protocol: safeStr(n.provenance?.protocol, 'HTTPS/TLS v1.3'),
       retrievedAt: safeStr(n.provenance?.retrievedAt || n.pubDate, new Date().toISOString()),
-      latencyMs: n.provenance?.latencyMs ?? 240,
+      latencyMs: n.provenance?.latencyMs ?? null,
       statusCode: n.provenance?.statusCode ?? 200,
       isDemo: !!n.isDemo,
       linkIsHomepage: !!n.linkIsHomepage,

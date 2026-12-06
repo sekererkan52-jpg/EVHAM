@@ -10,14 +10,17 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
 
   const allTags = [
     { id: 'ALL', label: 'TÜMÜ' },
+    { id: 'OFFICIAL', label: '🏛️ RESMİ / LAB' },
+    { id: 'CORROBORATED', label: '✓ ÇOKLU TEYİT' },
     { id: 'TR-PRIORITY', label: '🇹🇷 TR ÖNCELİK' },
     { id: 'DATA-BREACH', label: '🚨 SIZINTILAR' },
     { id: 'RANSOMWARE', label: '🔒 FİDYE' },
     { id: 'ZERO-DAY', label: '💥 0-DAY' },
     { id: 'EXPLOIT-ALERT', label: '🛡️ ZAFİYET' },
-    { id: 'MALWARE', label: '🦠 MALWARE' },
-    { id: 'AI-INTEL', label: '🤖 AI' }
+    { id: 'MALWARE', label: '🦠 MALWARE' }
   ];
+
+  const uniqueSourcesCount = new Set(news.map(n => n.source).filter(Boolean)).size;
 
   const filteredNews = [...news]
     .filter(item => {
@@ -25,13 +28,21 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
       const snippetToMatch = language === 'TR' ? (item.turkishSnippet || item.snippet) : item.snippet;
 
       const matchesSearch = 
+        !search.trim() ||
         titleToMatch?.toLowerCase().includes(search.toLowerCase()) ||
         snippetToMatch?.toLowerCase().includes(search.toLowerCase()) ||
-        item.source?.toLowerCase().includes(search.toLowerCase());
+        item.source?.toLowerCase().includes(search.toLowerCase()) ||
+        (item.relatedCves || []).some(c => c.toLowerCase().includes(search.toLowerCase()));
 
-      const matchesTag = 
-        activeTag === 'ALL' || 
-        (activeTag === 'TR-PRIORITY' ? item.isTurkishEntity : item.tags && item.tags.includes(activeTag));
+      const matchesTag =
+        activeTag === 'ALL' ||
+        (activeTag === 'OFFICIAL'
+          ? item.sourceTier === 'TIER_1_CERT' || item.sourceTier === 'TIER_1_RESEARCH'
+          : activeTag === 'CORROBORATED'
+          ? (item.corroborationCount || 1) >= 2
+          : activeTag === 'TR-PRIORITY'
+          ? item.isTurkishEntity
+          : item.tags && item.tags.includes(activeTag));
 
       return matchesSearch && matchesTag;
     })
@@ -41,14 +52,47 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
         if (!a.isTurkishEntity && b.isTurkishEntity) return 1;
         return new Date(b.pubDate) - new Date(a.pubDate);
       }
+      if (sortBy === 'CREDIBILITY') {
+        const diff = (b.credibilityScore || 0) - (a.credibilityScore || 0);
+        if (diff !== 0) return diff;
+        return (b.corroborationCount || 1) - (a.corroborationCount || 1);
+      }
       if (sortBy === 'LATEST') {
         return new Date(b.pubDate) - new Date(a.pubDate);
       }
       if (sortBy === 'SOURCE') {
-        return a.source.localeCompare(b.source);
+        return (a.source || '').localeCompare(b.source || '');
       }
       return 0;
     });
+
+  const getVerificationBadge = (item) => {
+    if (item.sourceTier === 'TIER_1_CERT') {
+      return {
+        label: item.corroborationCount > 1 ? `🏛️ RESMİ CERT +${item.corroborationCount - 1}` : '🏛️ RESMİ CERT',
+        cls: 'border-emerald-500 bg-emerald-950/80 text-emerald-200 font-bold'
+      };
+    }
+    if ((item.corroborationCount || 1) >= 2) {
+      return {
+        label: `✓ ${item.corroborationCount} KAYNAK TEYİT`,
+        cls: 'border-cyan-500 bg-cyan-950/80 text-cyan-200 font-bold'
+      };
+    }
+    if (item.sourceTier === 'TIER_1_RESEARCH') {
+      return {
+        label: '🔬 TEHDİT LAB',
+        cls: 'border-blue-500 bg-blue-950/70 text-blue-200 font-bold'
+      };
+    }
+    if (item.sourceTier === 'TIER_3_COMMUNITY') {
+      return {
+        label: 'TOPLULUK',
+        cls: 'border-gray-600 bg-gray-900/70 text-gray-300'
+      };
+    }
+    return null;
+  };
 
   const getTagColor = (tag) => {
     switch (tag) {
@@ -164,6 +208,7 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
           </span>
           {[
             { id: 'PRIORITY', label: '🇹🇷 TR' },
+            { id: 'CREDIBILITY', label: '✓ Güven' },
             { id: 'LATEST', label: '🕒 Yeni' },
             { id: 'SOURCE', label: '🌐 Kaynak' }
           ].map(s => (
@@ -195,6 +240,8 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
           filteredNews.map(item => {
             const hasBreachTag = item.tags && (item.tags.includes('DATA-BREACH') || item.tags.includes('LEAK-REPORT') || item.tags.includes('RANSOMWARE'));
             const isTrEntity = item.isTurkishEntity;
+            const verBadge = getVerificationBadge(item);
+            const extraSources = (item.corroboratingSources || []).slice(1);
 
             return (
               <div 
@@ -205,14 +252,19 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
                     : 'border-[var(--border-color)] bg-black/40 hover:border-[var(--primary-color)]/70 hover:bg-black/60 hover:shadow-[0_0_12px_rgba(0,255,102,0.1)]'
                 }`}
               >
-                {/* Header: Source, PubDate, Severity */}
+                {/* Header: Source, Verification Badge, PubDate, Credibility */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5 truncate">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] px-1.5 py-0.2 rounded bg-black/60 border border-[var(--border-color)] text-[var(--primary-color)] font-mono shrink-0">
                       {item.source}
                     </span>
+                    {verBadge && (
+                      <span className={`text-[9px] px-1.5 py-0.2 rounded border shrink-0 ${verBadge.cls}`}>
+                        {verBadge.label}
+                      </span>
+                    )}
                     {isTrEntity && (
-                      <span className="text-[9px] px-1.5 py-0.2 rounded border border-red-500 bg-red-950/90 text-white font-bold flex items-center gap-1 animate-pulse shrink-0">
+                      <span className="text-[9px] px-1.5 py-0.2 rounded border border-red-500 bg-red-950/90 text-white font-bold flex items-center gap-1 shrink-0">
                         <span>🇹🇷</span> TR ÖNCELİK
                       </span>
                     )}
@@ -232,16 +284,32 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
                       </span>
                     )}
                     <span className="text-[10px] text-[var(--text-muted)] font-mono truncate">
-                      {new Date(item.pubDate).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} • {new Date(item.pubDate).toLocaleDateString('tr-TR')}
+                      {new Date(item.pubDate).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' })} • {new Date(item.pubDate).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}
                     </span>
                   </div>
 
-                  {item.severity >= 7 && (
-                    <span className="text-[9px] px-1.5 py-0.2 rounded border border-red-500/70 bg-red-950/50 text-red-300 font-mono flex items-center gap-1 font-bold shrink-0 ml-auto sm:ml-0">
-                      <ShieldAlert className="w-2.5 h-2.5" />
-                      RİSK: {item.severity}/10
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto sm:ml-0">
+                    {typeof item.credibilityScore === 'number' && (
+                      <span
+                        title={`Doğrulama: ${item.verificationLabel || 'Standart'} (${item.corroborationCount || 1} bağımsız kaynak)`}
+                        className={`text-[9px] px-1.5 py-0.2 rounded border font-mono font-bold ${
+                          item.credibilityScore >= 88
+                            ? 'border-emerald-600/70 bg-emerald-950/50 text-emerald-300'
+                            : item.credibilityScore >= 75
+                            ? 'border-cyan-600/70 bg-cyan-950/50 text-cyan-300'
+                            : 'border-amber-600/70 bg-amber-950/50 text-amber-300'
+                        }`}
+                      >
+                        GÜVEN %{item.credibilityScore}
+                      </span>
+                    )}
+                    {item.severity >= 7 && (
+                      <span className="text-[9px] px-1.5 py-0.2 rounded border border-red-500/70 bg-red-950/50 text-red-300 font-mono flex items-center gap-1 font-bold">
+                        <ShieldAlert className="w-2.5 h-2.5" />
+                        RİSK: {item.severity}/10
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Title & Link */}
@@ -263,6 +331,26 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
                   </p>
                 )}
 
+                {/* Cross-Source Corroboration Links */}
+                {extraSources.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono bg-cyan-950/20 border border-cyan-900/40 rounded px-2 py-1">
+                    <span className="text-cyan-400 font-bold">Teyit eden diğer kaynaklar:</span>
+                    {extraSources.map((src, sIdx) => (
+                      <a
+                        key={sIdx}
+                        href={src.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => playKeyClick()}
+                        className="text-cyan-200 hover:text-white underline flex items-center gap-0.5"
+                      >
+                        <span>{src.source}</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+
                 {/* Tags */}
                 <div className="flex flex-wrap items-center gap-1 pt-0.5">
                   {item.tags?.map((t, idx) => (
@@ -279,7 +367,9 @@ export default function TechNewsBox({ news = [], heightClass = 'h-[520px]' }) {
 
       {/* Footer */}
       <div className="border-t border-[var(--border-color)] bg-black/40 px-3 py-1.5 text-[10px] text-[var(--text-muted)] font-mono flex items-center justify-between">
-        <span className="truncate">KAYNAKLAR: THE HACKER NEWS, BLEEPINGCOMPUTER, DARKREADING, ARSTECHNICA</span>
+        <span className="truncate">
+          KAPSAM: CISA, NCSC UK, SANS ISC, TALOS, UNIT 42, CLOUDFLARE, SİBER BÜLTEN, THN, BLEEPING, THE RECORD ({uniqueSourcesCount} AKTİF)
+        </span>
         <span className="text-[var(--primary-color)] shrink-0 ml-2">{filteredNews.length} MADDE</span>
       </div>
     </div>
