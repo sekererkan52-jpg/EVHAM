@@ -11,6 +11,7 @@ on:
       - 'android/**'
       - 'package.json'
       - 'capacitor.config.json'
+      - '.github/workflows/build-apps.yml'
 
 jobs:
   build-android-apk:
@@ -20,11 +21,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - name: Install dependencies
         run: npm ci
       - name: Build web assets & sync Capacitor Android
@@ -49,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Install dependencies
         run: npm ci
       - name: Build Windows Portable EXE
