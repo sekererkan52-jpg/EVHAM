@@ -37,6 +37,10 @@ export default function WebhookSettingsModal({ isOpen, onClose }) {
 
     try {
       if (discordUrl) {
+        if (!/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(discordUrl.trim())) {
+          setTestStatus({ success: false, message: 'Geçersiz Discord Webhook URL! Yalnızca https://discord.com/api/webhooks/... adresleri kabul edilir.' });
+          return;
+        }
         // Send payload to Discord Webhook
         await fetch(discordUrl, {
           method: 'POST',

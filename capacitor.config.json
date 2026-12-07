@@ -4,16 +4,17 @@
   "webDir": "dist",
   "server": {
     "androidScheme": "https",
-    "cleartext": true
+    "cleartext": false
   },
   "android": {
-    "backgroundColor": "#060a12",
-    "allowMixedContent": true
+    "backgroundColor": "#030812",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1200,
-      "backgroundColor": "#060a12",
+      "backgroundColor": "#030812",
       "showSpinner": false
     }
   }

@@ -32,16 +32,26 @@ jobs:
         run: |
           npm run build
           npx cap sync android
-      - name: Build Debug APK
+      - name: Build Debug APK & Play Store Release AAB
+        env:
+          KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-      - name: Upload Android APK
+          ./gradlew assembleDebug bundleRelease
+      - name: Upload Android Debug APK (Test)
         uses: actions/upload-artifact@v4
         with:
           name: EVHAM-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload Play Store Release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: EVHAM-PlayStore-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
 
   build-windows-exe:
     name: Build Windows Desktop App (Electron)
